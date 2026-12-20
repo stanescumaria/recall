@@ -1,0 +1,51 @@
+{
+  "materie": "PCLP",
+  "lectii": [
+    {
+      "titlu": "Pointeri în C",
+      "arbore": {
+        "titlu": "Pointeri",
+        "explicatie": "Un pointer este o variabilă care ține minte adresa altei variabile.",
+        "pagina_curs": 0,
+        "copii": [
+          {
+            "titlu": "Declarare și inițializare",
+            "explicatie": "int *p = &x; face ca p să arate spre x.",
+            "pagina_curs": 0,
+            "copii": [
+              { "titlu": "operatorul &", "explicatie": "Dă adresa unei variabile.", "pagina_curs": 0, "copii": [] },
+              { "titlu": "NULL", "explicatie": "Valoarea unui pointer care nu arată spre nimic.", "pagina_curs": 0, "copii": [] }
+            ]
+          },
+          {
+            "titlu": "Dereferențiere",
+            "explicatie": "*p înseamnă valoarea aflată la adresa din p.",
+            "pagina_curs": 0,
+            "copii": [
+              { "titlu": "operatorul *", "explicatie": "Citește sau scrie valoarea de la adresă.", "pagina_curs": 0, "copii": [] }
+            ]
+          }
+        ]
+      },
+      "intrebari": [
+        {
+          "id": "pointeri-q1",
+          "intrebare": "Ce afișează codul: int x = 5; int *p = &x; *p = 7; printf(\"%d\", x); ?",
+          "variante": ["5", "7", "adresa lui x", "eroare de compilare"],
+          "corect": 1,
+          "explicatie": "p arată spre x, deci *p = 7 schimbă chiar valoarea lui x.",
+          "sectiune_teorie": "Dereferențiere"
+        },
+        {
+          "id": "pointeri-q2",
+          "intrebare": "Ce valoare ar trebui să primească un pointer care încă nu arată spre nimic?",
+          "variante": ["0x1", "NULL", "-1"],
+          "corect": 1,
+          "explicatie": "NULL marchează clar că pointerul nu e folosibil; îl putem verifica înainte de *p.",
+          "sectiune_teorie": "Declarare și inițializare"
+        }
+      ],
+      "exercitii": []
+    }
+  ]
+}
