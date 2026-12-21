@@ -1,6 +1,8 @@
 /* src/main.c — meniul din terminal al aplicației Recall. */
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include "json_validator.h"
 #include "models.h"
 #include "storage.h"
 
@@ -35,6 +37,41 @@ static void afiseaza_lista(const ListaNume *l, const char *daca_e_goala)
         printf("  %d. %s\n", i + 1, l->v[i]);
 }
 
+/* Citește un fișier .json și îl verifică. La succes, `materie` e plină
+   (o eliberezi tu), iar textul fișierului e întors (îl eliberezi tu). */
+static char *citeste_si_verifica(const char *cale, Materie *materie,
+                                 char *eroare, size_t n)
+{
+    char *text = fisier_citeste(cale, eroare, n);
+    if (text == NULL) return NULL;
+    if (materie_din_json(text, materie, eroare, n) != 0) {
+        free(text);
+        return NULL;
+    }
+    return text;
+}
+
+static int numara_noduri(const NodArbore *nod)
+{
+    if (nod == NULL) return 0;
+    int total = 1;
+    for (int i = 0; i < nod->nr_copii; i++)
+        total += numara_noduri(nod->copii[i]);
+    return total;
+}
+
+static void afiseaza_rezumat(const Materie *m)
+{
+    printf("JSON valid. Materia: %s\n", m->nume);
+    for (int i = 0; i < m->nr_lectii; i++) {
+        const Lectie *l = &m->lectii[i];
+        printf("  Lectia %d: %s\n", i + 1, l->titlu);
+        printf("    noduri in arbore: %d\n", numara_noduri(l->radacina));
+        printf("    intrebari quiz:   %d\n", l->nr_intrebari);
+        printf("    exercitii:        %d\n", l->nr_exercitii);
+    }
+}
+
 static void afiseaza_meniu(void)
 {
     printf("\n=== Recall ===\n"
@@ -46,6 +83,7 @@ static void afiseaza_meniu(void)
            "6. Importa o lectie (.json) intr-o materie\n"
            "7. Redenumeste o lectie\n"
            "8. Sterge o lectie\n"
+           "9. Verifica un fisier .json\n"
            "0. Iesire\n");
 }
 
@@ -55,7 +93,7 @@ int main(void)
     char eroare[256];
     char optiune[16], a[MAX_LINIE], b[MAX_LINIE], c[MAX_LINIE];
 
-    printf("Recall v0.2 - recapitulare cu Weak Spots\n");
+    printf("Recall v0.3 - recapitulare cu Weak Spots\n");
     if (storage_pregateste(rad, eroare, sizeof eroare) != 0) {
         printf("Eroare: %s\n", eroare);
         return 1;
@@ -100,8 +138,19 @@ int main(void)
             if (citeste_linie("Numele lectiei: ", b, sizeof b) != 0) break;
             if (citeste_linie("Calea fisierului .json (ex. date/demo_lectie.json): ",
                               c, sizeof c) != 0) break;
-            r = lectie_importa(rad, a, b, c, eroare, sizeof eroare);
-            if (r == 0) printf("Lectia \"%s\" a fost importata.\n", b);
+            {
+                /* Întâi verificăm JSON-ul; un fișier stricat nu ajunge pe disc. */
+                Materie m = {0};
+                char *text = citeste_si_verifica(c, &m, eroare, sizeof eroare);
+                if (text == NULL) {
+                    r = -1;
+                    break;
+                }
+                r = lectie_salveaza(rad, a, b, text, eroare, sizeof eroare);
+                if (r == 0) printf("Lectia \"%s\" a fost verificata si importata.\n", b);
+                free(text);
+                materie_elibereaza(&m);
+            }
             break;
         case '7':
             if (citeste_linie("Materia: ", a, sizeof a) != 0) break;
@@ -116,6 +165,20 @@ int main(void)
             if (!confirma("Sigur stergi lectia?")) break;
             r = lectie_sterge(rad, a, b, eroare, sizeof eroare);
             if (r == 0) printf("Lectia \"%s\" a fost stearsa.\n", b);
+            break;
+        case '9':
+            if (citeste_linie("Calea fisierului .json: ", c, sizeof c) != 0) break;
+            {
+                Materie m = {0};
+                char *text = citeste_si_verifica(c, &m, eroare, sizeof eroare);
+                if (text == NULL) {
+                    r = -1;
+                    break;
+                }
+                afiseaza_rezumat(&m);
+                free(text);
+                materie_elibereaza(&m);
+            }
             break;
         case '0':
             printf("La revedere!\n");

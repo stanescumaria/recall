@@ -19,5 +19,6 @@ extern int teste_picate;
 
 void teste_models(void);
 void teste_storage(void);
+void teste_validator(void);
 
 #endif

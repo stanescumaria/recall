@@ -10,6 +10,8 @@ int main(void)
     teste_models();
     printf("Teste storage...\n");
     teste_storage();
+    printf("Teste validator JSON...\n");
+    teste_validator();
 
     printf("\n%d verificari, %d picate\n", teste_rulate, teste_picate);
     return teste_picate == 0 ? 0 : 1;   /* 1 = make test raportează eșec */

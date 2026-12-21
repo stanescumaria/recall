@@ -2,27 +2,29 @@
 # Comenzi: make (compilează), make run, make test, make asan, make clean
 
 CC     = gcc
-CFLAGS = -std=c11 -Wall -Wextra -Werror -g -Isrc
+CFLAGS = -std=c11 -Wall -Wextra -Werror -g -Isrc -Iexternal/cJSON
 
 SRC     = $(wildcard src/*.c)
 HDR     = $(wildcard src/*.h)
 LIB_SRC = $(filter-out src/main.c,$(SRC))
 TESTS   = $(wildcard tests/*.c)
+# biblioteca externă cJSON (sursa oficială, v1.7.19)
+CJSON   = external/cJSON/cJSON.c
 
 all: recall
 
-recall: $(SRC) $(HDR)
-	$(CC) $(CFLAGS) -o $@ $(SRC)
+recall: $(SRC) $(HDR) $(CJSON)
+	$(CC) $(CFLAGS) -o $@ $(SRC) $(CJSON) -lm
 
 run: recall
 	./recall
 
-test: $(LIB_SRC) $(TESTS)
-	$(CC) $(CFLAGS) -o test_runner $(LIB_SRC) $(TESTS)
+test: $(LIB_SRC) $(TESTS) $(CJSON)
+	$(CC) $(CFLAGS) -o test_runner $(LIB_SRC) $(CJSON) $(TESTS) -lm
 	./test_runner
 
 # Testele cu AddressSanitizer + UBSan: prind depășiri de buffer și pointeri greșiți.
-# Pe macOS, scurgerile de memorie se verifică cu: leaks --atExit -- ./test_runner
+# Pe macOS, scurgerile de memorie se verifică cu: make test && leaks --atExit -- ./test_runner
 asan: CFLAGS += -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
 asan: clean test
 

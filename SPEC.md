@@ -26,7 +26,7 @@ Lecțiile ajung în `date/` pe una din două căi:
 
 În ambele cazuri JSON-ul trece prin aceeași verificare (`json_validator.c`) înainte să fie salvat.
 
-Biblioteci externe permise: **cJSON** (sursa oficială, Tichetul #3) și **libcurl**
+Biblioteci externe permise: **cJSON** (v1.7.19, sursa oficială, în `external/cJSON/`) și **libcurl**
 (doar pentru importul AI, Tichetul #11). Altele nu.
 
 ## 3b. Importul automat cu AI (decizie din 2026-12-21)
@@ -96,12 +96,18 @@ Exemplu complet: `date/demo_lectie.json`.
 }
 ```
 
+Câmpuri obligatorii: `materie`, `lectii` (cel puțin o lecție); la lecție
+`titlu`, `arbore`, `intrebari` (poate fi `[]`); la nod `titlu`; la întrebare
+`id` (unic în lecție), `intrebare`, `variante`, `corect`, `explicatie`; la
+exercițiu `nivel`, `enunt`, `solutie`. Restul sunt opționale.
+
 Limite verificate de program:
 - textele nu au o limită fixă: fiecare e un `char *` alocat exact cât îi trebuie
   (decizie din 2026-12-21); doar ca protecție contra răspunsurilor uriașe,
   un singur text poate avea cel mult 20.000 de octeți (`MAX_TEXT_SIGURANTA`);
 - o întrebare are între 2 și 4 variante;
-- `corect` trebuie să fie între 0 și numărul de variante − 1;
+- `corect` trebuie să fie un număr întreg între 0 și numărul de variante − 1;
+- arborele are cel mult 10 niveluri;
 - un câmp lipsă sau greșit dă un mesaj clar, în română, iar programul nu se oprește brusc.
 
 ## 6. Cum verific că merge
