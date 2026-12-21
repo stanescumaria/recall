@@ -17,3 +17,6 @@ test_runner
 # date.json e produs de programul C (se regenerează)
 date.json
 web/date.json
+
+# Dosarul temporar creat de teste
+tests/tmp_date/

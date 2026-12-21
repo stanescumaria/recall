@@ -1,0 +1,16 @@
+/* tests/test_main.c — rulează toate testele și afișează rezultatul. */
+#include "teste.h"
+
+int teste_rulate = 0;
+int teste_picate = 0;
+
+int main(void)
+{
+    printf("Teste models...\n");
+    teste_models();
+    printf("Teste storage...\n");
+    teste_storage();
+
+    printf("\n%d verificari, %d picate\n", teste_rulate, teste_picate);
+    return teste_picate == 0 ? 0 : 1;   /* 1 = make test raportează eșec */
+}
