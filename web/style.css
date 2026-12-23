@@ -1,0 +1,400 @@
+/* web/style.css — aspectul paginii, după designul „StructuraMea” (SPEC.md, secțiunea 8). */
+
+:root {
+  color-scheme: light;
+  --fundal: #fbf8f3;
+  --lateral: #f6f1eb;
+  --gri: #efeae4;
+  --linie: #ebe4dc;
+  --alb: #ffffff;
+  --text: #2f2e2a;
+  --text-slab: #6f6962;
+  --roz: #f6c1d1;
+  --roz-apasat: #f1aec3;
+  --roz-pal: #fdf1f5;
+  --roz-inchis: #ad3a62;
+  --greseala: #ffe2e4;
+  --greseala-text: #8f2b3a;
+  --umbra: 0 1px 2px #6b4a3a14, 0 6px 18px #6b4a3a12;
+}
+
+/* ---------- de bază ---------- */
+
+* { box-sizing: border-box; min-width: 0; }
+
+body {
+  margin: 0;
+  background: var(--fundal);
+  color: var(--text);
+  font: 16px/1.55 Inter, system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+
+h1 { font-size: clamp(28px, 3.4vw, 34px); line-height: 1.15; margin: 2px 0 0; letter-spacing: -.015em; }
+h2 { font-size: 20px; line-height: 1.4; font-weight: 600; margin: 0; }
+h3 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+p  { margin: 0 0 8px; }
+p:last-child { margin-bottom: 0; }
+main ol, main ul { margin: 0 0 8px; padding-left: 22px; }
+
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--roz-inchis);
+  outline-offset: 2px;
+}
+
+.slab { color: var(--text-slab); }
+h2 + .slab { margin-top: 6px; }
+.text { white-space: pre-wrap; }      /* păstrează rândurile din textul lecției */
+
+.eticheta {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-slab);
+}
+.eticheta.roz { color: var(--roz-inchis); }
+
+/* ---------- așezarea în pagină ---------- */
+
+.pagina { display: grid; grid-template-columns: var(--stanga, 260px) 1fr; min-height: 100vh; }
+
+aside {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 22px 18px;
+  background: var(--lateral);
+  border-right: 1px solid var(--linie);
+}
+.lateral-sus { display: grid; gap: 22px; }
+.logo { height: 52px; max-width: 100%; justify-self: start; }
+
+main { width: 100%; max-width: 1180px; padding: 24px clamp(16px, 3.4vw, 40px) 40px; }
+
+/* Marginile de care tragi: a barei cu materii și a coloanei din dreapta.
+   Lățimile --stanga și --dreapta le pune app.js, după cât ai tras. */
+.maner {
+  --lat: 14px;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--stanga, 260px) - var(--lat) / 2);
+  z-index: 5;
+  width: var(--lat);
+  cursor: col-resize;
+  touch-action: none;
+}
+.maner::before {                       /* semnul mic de care apuci */
+  content: "";
+  position: sticky;
+  top: 45vh;
+  z-index: 1;
+  display: block;
+  width: 4px;
+  height: 48px;
+  margin: 0 auto;
+  border-radius: 4px;
+  background: #d9d0c6;
+}
+.maner::after {                        /* linia roz, când ești cu mouse-ul pe ea */
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(50% - 1px);
+  width: 2px;
+  background: var(--roz);
+  opacity: 0;
+  transition: opacity .15s;
+}
+.maner:hover::before, .maner.tras::before { background: var(--roz-inchis); }
+.maner:hover::after, .maner.tras::after { opacity: 1; }
+.maner:focus-visible { outline: 3px solid var(--roz-inchis); outline-offset: -3px; }
+.trage { cursor: col-resize; -webkit-user-select: none; user-select: none; }
+
+.coloane { --d: min(var(--dreapta, calc((100% - 18px) / 2.75)), 60%); position: relative; }
+.coloane .maner { position: absolute; left: auto; right: calc(var(--d) + 9px - var(--lat) / 2); }
+
+@media (min-width: 761px) {
+  .fara-stanga .pagina { grid-template-columns: 1fr; }
+  .fara-stanga aside { display: none; }
+  .fara-stanga main { margin: 0 auto; }
+  .fara-stanga .maner[data-parte=stanga] { left: 0; }
+}
+@media (min-width: 981px) {
+  .fara-dreapta .coloane { grid-template-columns: 1fr; }
+  .fara-dreapta .coloane > :nth-child(2) { display: none; }
+  .fara-dreapta .coloane .maner { right: -15px; }
+}
+/* Când e închisă, semnul e mai mare și roz, ca să găsești de unde o tragi la loc. */
+.fara-stanga .maner[data-parte=stanga]::before, .fara-dreapta .coloane .maner::before {
+  width: 6px;
+  height: 64px;
+  background: var(--roz);
+}
+@media (pointer: coarse) { .maner { --lat: 28px; } }
+
+.sus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  justify-content: space-between;
+  align-items: end;
+  margin: 22px 0 16px;
+}
+.sus p { margin: 0; color: var(--text-slab); font-size: 15px; }
+
+.coloane { display: grid; grid-template-columns: 1fr var(--d); gap: 18px; align-items: start; }
+.coloana { display: grid; gap: 14px; }
+.ingust { max-width: 760px; }
+.doua { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ---------- materii și lecții ---------- */
+
+#materii { display: grid; gap: 4px; }
+#materii button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-slab);
+}
+#materii .aleasa { background: var(--alb); color: var(--text); font-weight: 600; box-shadow: var(--umbra); }
+#materii .aleasa svg { color: var(--roz-inchis); }
+#materii svg { flex: none; }
+#materii .lectie { min-height: 38px; padding: 6px 12px 6px 42px; font-size: 15px; }
+#materii .rand { position: relative; }
+#materii .rand button:first-child { padding-right: 44px; }
+#materii .sterge {                     /* coșul de gunoi, doar la ce e ales acum */
+  position: absolute;
+  inset: 0 4px 0 auto;
+  width: 38px;
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
+  background: none;
+  color: var(--text-slab);
+}
+#materii .sterge:hover { color: var(--roz-inchis); }
+#materii .lectie[aria-pressed=true], #materii [data-fa=ecran][aria-pressed=true] { color: var(--roz-inchis); font-weight: 600; }
+
+/* ---------- piese folosite peste tot ---------- */
+
+.card { background: var(--alb); border-radius: 18px; padding: 20px 22px; box-shadow: var(--umbra); }
+
+.buton {
+  min-height: 46px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-weight: 600;
+  background: var(--alb);
+  box-shadow: inset 0 0 0 1px var(--linie);
+}
+.buton.roz { background: var(--roz); box-shadow: none; }
+.buton.roz:hover:enabled { background: var(--roz-apasat); }
+.buton:disabled { opacity: .5; }
+
+.butoane { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.butoane .buton { flex: 1 1 140px; }
+.butoane .roz { flex: 2 1 180px; }
+
+.comutator { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: var(--gri); }
+.comutator:empty { display: none; }
+.comutator button { flex: 1 1 auto; min-height: 44px; padding: 8px 14px; border-radius: 11px; font-weight: 500; white-space: nowrap; }
+.comutator [aria-pressed=true] { background: var(--roz); font-weight: 700; }
+
+.bara { height: 6px; margin: 8px 0 14px; border-radius: 6px; background: var(--gri); overflow: hidden; }
+.bara i { display: block; width: 0; height: 100%; border-radius: 6px; background: var(--roz); }
+
+.segmente { display: flex; gap: 6px; }
+.segmente i { flex: 1; height: 6px; border-radius: 6px; background: var(--gri); }
+.segmente .plin { background: var(--roz); }
+
+.mesaj { border-radius: 14px; padding: 14px 18px; background: var(--roz-pal); }
+.mesaj.rau { background: var(--greseala); color: var(--greseala-text); }
+
+.numar { font-size: 40px; font-weight: 700; line-height: 1.1; }
+.numar small { font-size: 16px; font-weight: 500; color: var(--text-slab); }
+
+.casute { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.casute div { border-radius: 12px; padding: 10px 4px; background: var(--lateral); text-align: center; font-size: 14px; }
+.casute div:nth-child(1) { background: var(--roz-pal); }
+.casute div:nth-child(2) { background: var(--greseala); }
+.casute b { display: block; font-size: 20px; }
+
+.cronometru { margin-top: auto; container-type: inline-size; }
+.cronometru .buton { padding: 10px 6px; }
+.cronometru p { margin: 0; color: var(--text-slab); font-size: 15px; }
+.ceas { position: relative; width: 100%; max-width: 220px; margin: 10px auto 14px; }
+.ceas svg { display: block; width: 100%; touch-action: none; cursor: pointer; border-radius: 50%; outline: none; }
+.ceas circle { fill: none; stroke-width: 14; }
+.ceas .sina { stroke: var(--gri); }
+.ceas .arc { stroke: var(--roz); stroke-linecap: round; }
+.ceas .buton-cerc { fill: var(--alb); stroke: var(--roz-inchis); stroke-width: 5; }
+.ceas svg:focus-visible { outline: 3px solid var(--roz-inchis); outline-offset: 3px; }
+.ceas input {                          /* arată ca un număr simplu, dar poți scrie în el */
+  position: absolute;
+  inset: 0;
+  width: 64%;
+  height: 1.5em;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: center;
+  font-size: clamp(24px, 17cqw, 36px);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+/* cât numără, timpul nu se mai schimbă */
+.cronometru.merge .ceas svg { cursor: default; }
+.cronometru.merge .buton-cerc { display: none; }
+.cronometru #ceas-azi { margin-top: 12px; font-size: 14px; }
+
+/* ---------- întrebarea de dinainte de ștergere ---------- */
+
+dialog { width: min(420px, calc(100vw - 32px)); border: 0; color: inherit; }
+dialog::backdrop { background: #2f2e2a59; }
+dialog p { margin: 8px 0 18px; }
+
+/* ---------- arborele ---------- */
+
+.arbore { min-height: 430px; overflow-x: auto; }
+.arbore ul { list-style: none; margin: 0; padding-left: 30px; }
+.arbore > ul { padding: 0; }
+.arbore li { position: relative; padding-top: 10px; }
+/* liniile dintre noduri: una în jos și una spre nod */
+.arbore ul ul li::before { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; border-left: 2px solid var(--linie); }
+.arbore ul ul li:last-child::before { bottom: auto; height: 32px; }
+.arbore ul ul li::after { content: ""; position: absolute; left: -16px; top: 32px; width: 14px; border-top: 2px solid var(--linie); }
+
+.nod {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 22px;
+  text-align: left;
+  background: var(--alb);
+  box-shadow: inset 0 0 0 1px var(--linie);
+}
+.nod.capitol { background: var(--roz-pal); font-weight: 600; box-shadow: inset 0 0 0 1px #f7dbe4; }
+.nod.radacina, .nod.ales { background: var(--roz); font-weight: 600; box-shadow: none; }
+.definitie.aleasa { box-shadow: var(--umbra), inset 0 0 0 2px var(--roz); }
+
+/* ---------- quiz și exerciții ---------- */
+
+.variante { display: grid; gap: 10px; }
+.varianta, .pas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  text-align: left;
+  font-weight: 500;
+  background: var(--alb);
+  box-shadow: var(--umbra), inset 0 0 0 1px var(--linie);
+}
+.varianta:hover:enabled { box-shadow: var(--umbra), inset 0 0 0 2px var(--roz); }
+.varianta.aleasa { background: var(--roz-pal); box-shadow: inset 0 0 0 2px var(--roz); }
+.varianta.corecta { background: var(--roz-pal); box-shadow: inset 0 0 0 2px var(--roz-inchis); }
+.varianta.gresita { background: var(--greseala); color: var(--greseala-text); box-shadow: none; }
+.varianta em { margin-left: auto; font-style: normal; font-size: 14px; font-weight: 600; white-space: nowrap; }
+
+.cerc {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--gri);
+}
+.pas .cerc, .aleasa .cerc, .corecta .cerc { background: var(--roz); }
+
+.timp { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.timp.putin { color: var(--roz-inchis); }
+
+.stare { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; color: var(--text-slab); font-size: 15px; }
+.puncte { display: inline-flex; gap: 5px; }
+.puncte i { width: 12px; height: 12px; border-radius: 50%; background: var(--gri); }
+.puncte .plin { background: var(--roz-inchis); }
+
+/* ---------- fișa ---------- */
+
+.foaie { border-radius: 4px; padding: clamp(22px, 4vw, 44px); }
+.foaie hr { border: 0; border-top: 1px solid var(--linie); margin: 14px 0; }
+.foaie h3 { color: var(--roz-inchis); margin-top: 22px; }
+.foaie .mesaj { margin: 10px 0; }
+mark { background: var(--roz); color: inherit; border-radius: 5px; padding: 1px 4px; }
+.cuvinte { display: flex; flex-wrap: wrap; gap: 8px; }
+.cuvinte span { border-radius: 16px; padding: 4px 14px; font-size: 15px; background: var(--roz); }
+.cartonas { width: 100%; min-height: 92px; margin: 2px 0 12px; padding: 10px 14px; border-radius: 12px; text-align: left; background: var(--fundal); }
+
+/* ---------- lecție nouă ---------- */
+
+label { display: grid; gap: 6px; font-weight: 600; margin-bottom: 14px; }
+input, textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #d9d0c6;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: var(--alb);
+}
+textarea { min-height: 170px; resize: vertical; }
+[role=status] { margin-top: 10px; }
+code { background: var(--gri); border-radius: 6px; padding: 1px 6px; font-size: 15px; }
+
+/* ---------- iPad și telefon ---------- */
+
+@media (max-width: 980px) {
+  /* o singură coloană: ce era în dreapta trece dedesubt */
+  .coloane { grid-template-columns: 1fr; }
+  .coloane .maner { display: none; }
+  .arbore { min-height: 0; }
+}
+
+@media (max-width: 760px) {
+  .pagina { display: flex; flex-direction: column; }
+  .maner { display: none; }
+  aside { display: contents; }                      /* cronometrul coboară sub lecție */
+  .lateral-sus { padding: 16px; gap: 12px; background: var(--lateral); }
+  .cronometru { order: 3; margin: 0 16px 28px; }
+  .arbore ul ul { padding-left: 24px; }
+}
+
+/* ---------- la printare rămâne doar foaia ---------- */
+
+@media print {
+  @page { margin: 16mm; }
+  body { background: var(--alb); }
+  aside, .maner, #meniu, .sus, .fara-print { display: none; }
+  .pagina, .coloane { display: block; }
+  main { max-width: none; padding: 0; }
+  .foaie { padding: 0; box-shadow: none; }
+  .foaie h3, .foaie .mesaj, .foaie li { break-inside: avoid; }
+  .foaie h3 { break-after: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

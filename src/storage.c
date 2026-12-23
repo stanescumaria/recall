@@ -129,11 +129,18 @@ int nume_valid(const char *nume, char *eroare, size_t n)
     }
     for (const unsigned char *p = (const unsigned char *)nume; *p != '\0'; p++) {
         if (*p == '/' || *p == '\\' || *p < 32) {
-            snprintf(eroare, n, "numele contine un caracter nepermis");
+            snprintf(eroare, n, "numele nu poate contine %s",
+                     *p < 32 ? "Enter sau Tab" : "/ sau \\");
             return -1;
         }
     }
     return 0;
+}
+
+int materie_exista(const char *radacina, const char *nume)
+{
+    char cale[MAX_CALE], eroare[256];
+    return materie_existenta(cale, radacina, nume, eroare, sizeof eroare) == 0;
 }
 
 int materie_creeaza(const char *radacina, const char *nume, char *eroare, size_t n)
@@ -186,6 +193,11 @@ int materie_sterge(const char *radacina, const char *nume, char *eroare, size_t 
         rezultat = lectie_sterge(radacina, nume, lectii.v[i], eroare, n);
     lista_texte_elibereaza(&lectii);
     if (rezultat != 0) return -1;
+
+    /* Finder lasă un .DS_Store în orice dosar deschis, iar rmdir vrea un dosar gol. */
+    char ascuns[MAX_CALE + 16];
+    snprintf(ascuns, sizeof ascuns, "%s/.DS_Store", cale);
+    remove(ascuns);
 
     if (rmdir(cale) != 0) {
         snprintf(eroare, n, "nu pot sterge materia \"%s\" (mai are alte fisiere?)", nume);
@@ -253,6 +265,15 @@ int lectii_listeaza(const char *radacina, const char *materie, ListaTexte *rez,
     lista_texte_elibereaza(rez);
     if (materie_existenta(cale, radacina, materie, eroare, n) != 0) return -1;
     return listeaza(cale, 0, rez, eroare, n);
+}
+
+int lectie_exista(const char *radacina, const char *materie, const char *lectie)
+{
+    char cale[MAX_CALE], eroare[256];
+    return materie_existenta(cale, radacina, materie, eroare, sizeof eroare) == 0
+        && nume_valid(lectie, eroare, sizeof eroare) == 0
+        && cale_lectie(cale, radacina, materie, lectie, eroare, sizeof eroare) == 0
+        && exista(cale);
 }
 
 int lectie_salveaza(const char *radacina, const char *materie, const char *lectie,
@@ -340,6 +361,38 @@ char *lectie_citeste(const char *radacina, const char *materie, const char *lect
     return fisier_citeste(cale, eroare, n);
 }
 
+void cale_curata(char *cale, size_t n)
+{
+    /* spațiile de la capete */
+    size_t inceput = strspn(cale, " \t"), l = strlen(cale);
+    while (l > inceput && (cale[l - 1] == ' ' || cale[l - 1] == '\t')
+           && !(l - 1 > inceput && cale[l - 2] == '\\')) l--;
+    l -= inceput;
+    memmove(cale, cale + inceput, l);
+    cale[l] = '\0';
+
+    if (l >= 2 && (cale[0] == '\'' || cale[0] == '"') && cale[l - 1] == cale[0]) {
+        memmove(cale, cale + 1, l - 2);            /* 'cale' sau "cale" */
+        cale[l - 2] = '\0';
+    } else {
+        char *scriu = cale;                        /* „\ ” devine spațiu */
+        for (const char *p = cale; *p != '\0'; p++) {
+            if (*p == '\\' && p[1] != '\0') p++;
+            *scriu++ = *p;
+        }
+        *scriu = '\0';
+    }
+
+    const char *acasa = getenv("HOME");
+    if (cale[0] == '~' && cale[1] == '/' && acasa != NULL) {
+        size_t la = strlen(acasa), lc = strlen(cale + 1);
+        if (la + lc + 1 <= n) {
+            memmove(cale + la, cale + 1, lc + 1);
+            memcpy(cale, acasa, la);
+        }
+    }
+}
+
 char *fisier_citeste(const char *cale, char *eroare, size_t n)
 {
     if (cale == NULL || cale[0] == '\0') {
@@ -390,4 +443,20 @@ char *fisier_citeste(const char *cale, char *eroare, size_t n)
     }
     text[marime] = '\0';
     return text;
+}
+
+int fisier_scrie(const char *cale, const char *text, char *eroare, size_t n)
+{
+    char temporar[MAX_CALE];
+    int lung = snprintf(temporar, sizeof temporar, "%s.tmp", cale);
+    FILE *f = (lung > 0 && lung < (int)sizeof temporar) ? fopen(temporar, "wb") : NULL;
+    int ok = 0;
+    if (f != NULL) {
+        ok = (fputs(text, f) != EOF);
+        if (fclose(f) != 0) ok = 0;
+        if (ok) ok = (rename(temporar, cale) == 0);
+        if (!ok) remove(temporar);
+    }
+    if (!ok) snprintf(eroare, n, "nu pot scrie fisierul \"%s\"", cale);
+    return ok ? 0 : -1;
 }

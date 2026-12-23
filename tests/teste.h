@@ -23,5 +23,6 @@ void teste_validator(void);
 void teste_ai(void);
 void teste_study(void);
 void teste_weak(void);
+void teste_export(void);
 
 #endif

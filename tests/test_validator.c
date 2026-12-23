@@ -47,11 +47,12 @@ static void test_fisier_demo(void)
         VERIFICA(strcmp(l->titlu, "Pointeri în C") == 0);       /* diacritice */
         VERIFICA(l->radacina != NULL && l->radacina->nr_copii == 2);
         VERIFICA(l->nr_intrebari == 2);
-        VERIFICA(l->nr_exercitii == 1);
+        VERIFICA(l->nr_exercitii == 3);           /* câte unul pe nivel */
         VERIFICA(l->ordine_pasi.nr == 2);
         VERIFICA(l->fisa.nr_sectiuni == 1 && l->fisa.nr_retete == 1);
-        if (l->nr_exercitii == 1) {
+        if (l->nr_exercitii == 3) {
             VERIFICA(l->exercitii[0].nivel == USOR);
+            VERIFICA(l->exercitii[2].nivel == APROFUNDARE);
             VERIFICA(l->exercitii[0].solutie.nr == 3);
         }
         if (l->fisa.nr_sectiuni == 1) {

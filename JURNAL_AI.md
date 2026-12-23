@@ -51,6 +51,28 @@ Aici notez sincer cum am folosit AI-ul în proiect.
   făcut prima schiță a paginii web, l-a uitat și a venit cu alt design, luat după
   un quiz trimis mai târziu. Am observat și i-am cerut să revină la al meu. Acum
   designul e descris în `SPEC.md`, secțiunea 8, ca pagina finală să arate la fel.
+- **Tichetul #9, adresa ocupată (2026-12-23).** `make web` nu a mers la mine:
+  AI-ul alesese portul 8000, dar acolo rula deja portalul PCLP, așa că s-a
+  deschis portalul în loc de Recall. AI-ul verificase doar pe calculatorul lui,
+  unde portul era liber. Acum Recall folosește portul 8421, iar dacă e ocupat,
+  îmi spune asta și nu mai deschide altă pagină.
+
+- **Tichetul #9, ce am găsit când am folosit pagina (2026-12-23).** Nivelurile
+  „Mediu” și „Aprofundare” erau blocate, pentru că lecția mea avea un singur
+  exercițiu, iar pagina nu spunea asta. „Lecție nouă” îmi cerea să copiez un
+  prompt într-un AI, deși hotărâsem să folosim API-ul. Acum pagina face lecția
+  direct cu AI-ul, iar nivelurile se pot schimba mereu.
+- **Tichetul #9, bara laterală (2026-12-23).** Am cerut să pot închide bara, ca
+  în alte aplicații. AI-ul a pus un buton, fără să mă întrebe ce vreau exact. Eu
+  voiam să o mut cu mouse-ul, trăgând de margine. A scos butoanele și acum bara
+  se face mai lată, mai îngustă sau se închide când trag de ea.
+- **O aplicație care mergea doar la AI (2026-12-23).** Am vrut să fac o
+  materie și o lecție nouă și nu a mers. Serverul Gemini era aglomerat (eroarea
+  503), iar programul renunța din prima și arunca tot. Apoi pagina m-a trimis pe un
+  drum prea greu: prompt, alt AI, fișier descărcat, cale în terminal, iar la final
+  nu s-a salvat nimic. AI-ul verificase totul doar cu un AI de probă, care răspundea
+  mereu bine. I-am cerut să meargă pentru oricine, nu doar pentru cine a scris-o:
+  acum programul încearcă singur din nou, iar materia și lecția se fac din pagină.
 
 ## Ce am învățat
 - **JSON** e doar un format de text pentru date, asemănător cu `struct`-urile din
@@ -74,6 +96,7 @@ Aici notez sincer cum am folosit AI-ul în proiect.
 | 2026-12-20 | #1 Fundația | Structura repo-ului, SPEC, README, Makefile, lecție demo | `make run` merge; am redenumit `Makefile.txt`; commit + push |
 | 2026-12-21 | #2 models.h + storage.c | Structuri, funcții de eliberare, meniu pentru materii și lecții | `make test` (111 verificări), am rulat `leaks --atExit -- ./test_runner` |
 | 2026-12-21 | #3 cJSON + validator | Citirea și verificarea strictă a JSON-ului | `make test` (168 verificări); commit + push |
-| 2026-12-21 | #11 Import cu Gemini | 4 cereri cu prompturile mele, răspunsuri multiple la quiz, fișa de teorie | `make test` (273); de completat după testul cu cheia reală |
+| 2026-12-21 | #11 Import cu Gemini | 4 cereri cu prompturile mele, răspunsuri multiple la quiz, fișa de teorie | `make test` (273); pe 23 decembrie am făcut din pagină, cu cheia mea, lecția „curs 2”: 12 întrebări și 9 exerciții |
 | 2026-12-23 | #4 Arbore + quiz în terminal | Desenul arborelui, quiz cu întrebări și variante amestecate, scor și „De recitit” | am importat lecția demo (opțiunea 6) și am făcut quiz-ul (opțiunea 12) |
 | 2026-12-23 | #5 Weak Spots | Greșelile din quiz se salvează și revin la intervale (mâine, 2 zile, 4 zile) | am greșit la quiz, am văzut greșelile cu 13 și le-am repetat cu 14; am cerut să le pot repeta și în aceeași zi |
+| 2026-12-23 | #9 Interfața grafică | Exportul din C (`date.json`) și pagina web după designul meu: arbore, quiz cu click, mod test, exerciții, Weak Spots, fișă, lecție nouă cu AI, timer la care aleg timpul pe un cerc, ștergerea lecțiilor și materiilor | am deschis pagina cu `make web` și am încercat-o; am cerut să meargă nivelurile, bara care se mută și lecția făcută direct cu AI |

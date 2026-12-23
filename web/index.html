@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recall</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="pagina">
+
+  <!-- Bara laterală: logo, materii, cronometru -->
+  <aside>
+    <div class="lateral-sus">
+      <img class="logo" src="logo.svg" alt="Recall">
+      <div>
+        <p class="eticheta">Materii</p>
+        <nav id="materii" aria-label="Materii și lecții"></nav>
+      </div>
+    </div>
+    <section class="card cronometru">
+      <p>Sesiune de studiu</p>
+      <!-- Cercul de care tragi; în mijloc, timpul, în care poți și scrie -->
+      <div class="ceas">
+        <svg id="cerc" viewBox="0 0 200 200" role="slider" tabindex="0" aria-label="Cât vrei să înveți"
+             aria-valuemin="5" aria-valuemax="120">
+          <circle class="sina" cx="100" cy="100" r="86"/>
+          <circle class="arc" id="ceas-arc" cx="100" cy="100" r="86" pathLength="100" transform="rotate(-90 100 100)"/>
+          <circle class="buton-cerc" id="ceas-buton" cx="100" cy="14" r="12"/>
+        </svg>
+        <input id="ceas" value="25:00" inputmode="numeric" autocomplete="off" aria-label="Cât vrei să înveți, în minute">
+      </div>
+      <div class="doua">
+        <button class="buton roz" id="ceas-start" data-fa="ceasStart">Start</button>
+        <button class="buton" id="ceas-pauza" data-fa="ceasPauza">Pauză</button>
+      </div>
+      <p id="ceas-azi" role="status"></p>
+    </section>
+  </aside>
+
+  <!-- Marginea barei: tragi de ea ca să o muți (app.js, „marginile care se trag”) -->
+  <div class="maner" data-parte="stanga" role="separator" aria-orientation="vertical" tabindex="0"></div>
+
+  <!-- Tot ce e aici desenează app.js -->
+  <main>
+    <div class="comutator" id="meniu" role="group" aria-label="Părțile lecției"></div>
+    <div id="ecran"><p>Se încarcă lecțiile...</p></div>
+  </main>
+
+</div>
+
+<!-- Întrebarea de dinainte de ștergere -->
+<dialog id="intreaba" class="card" aria-labelledby="intreaba-titlu">
+  <h2 id="intreaba-titlu"></h2>
+  <p id="intreaba-text"></p>
+  <p id="intreaba-eroare" class="mesaj rau" role="alert" hidden></p>
+  <div class="doua">
+    <button class="buton" data-fa="renunta" autofocus>Renunță</button>
+    <button class="buton roz" data-fa="stergeAcum">Șterge</button>
+  </div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

@@ -66,6 +66,32 @@
             "Rezultat: void dubleaza(int *p) { *p = *p * 2; }"
           ],
           "sectiune_teorie": "Dereferențiere"
+        },
+        {
+          "nivel": "MEDIU",
+          "teorie_necesara": "O funcție poate schimba două variabile dacă le primește adresele.",
+          "enunt": "Scrie o funcție schimba(int *a, int *b) care schimbă între ele două valori.",
+          "indiciu": "Ai nevoie de o variabilă în care să pui deoparte una dintre valori.",
+          "solutie": [
+            "Pun deoparte prima valoare: int tmp = *a;",
+            "Copiez a doua valoare peste prima: *a = *b;",
+            "Pun valoarea păstrată în a doua: *b = tmp;",
+            "Apelez funcția cu adrese: schimba(&x, &y);"
+          ],
+          "sectiune_teorie": "Dereferențiere"
+        },
+        {
+          "nivel": "APROFUNDARE",
+          "teorie_necesara": "Un pointer poate arăta spre un element dintr-un vector, iar NULL înseamnă „nu am găsit nimic”.",
+          "enunt": "Scrie o funcție care întoarce un pointer la cel mai mare element dintr-un vector v cu n elemente. Ce întorci dacă n este 0?",
+          "indiciu": "Pornește cu un pointer spre primul element și mută-l când găsești unul mai mare.",
+          "solutie": [
+            "Dacă n este 0, nu există maxim, deci întorc NULL.",
+            "Pornesc cu int *m = v; adică de la primul element.",
+            "Pentru fiecare i de la 1 la n - 1: dacă v[i] > *m, atunci m = &v[i];",
+            "La final întorc m. Cine apelează funcția verifică întâi că nu a primit NULL."
+          ],
+          "sectiune_teorie": "Declarare și inițializare"
         }
       ],
       "fisa": {

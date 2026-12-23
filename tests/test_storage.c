@@ -40,8 +40,10 @@ static void test_materii(void)
 {
     ListaTexte l = {0};
 
+    VERIFICA(materie_exista(RAD, "PCLP") == 0);
     VERIFICA(materie_creeaza(RAD, "PCLP", eroare, sizeof eroare) == 0);
     VERIFICA(materie_creeaza(RAD, "PCLP", eroare, sizeof eroare) == -1); /* există deja */
+    VERIFICA(materie_exista(RAD, "PCLP") == 1);
     VERIFICA(materie_creeaza(RAD, "a/b", eroare, sizeof eroare) == -1);
     VERIFICA(materie_creeaza(RAD, "Analiză", eroare, sizeof eroare) == 0);
 
@@ -93,11 +95,18 @@ static void test_lectii(void)
                                 eroare, sizeof eroare) == 0);
     VERIFICA(lectie_redenumeste(RAD, "Programare", "Pointeri", "X",
                                 eroare, sizeof eroare) == -1);
+    VERIFICA(lectie_exista(RAD, "Programare", "Pointeri 2") == 1);
     VERIFICA(lectie_sterge(RAD, "Programare", "Pointeri 2", eroare, sizeof eroare) == 0);
+    VERIFICA(lectie_exista(RAD, "Programare", "Pointeri 2") == 0);
+    VERIFICA(lectie_exista(RAD, "Nu e", "Pointeri 2") == 0);
+    VERIFICA(lectie_exista(RAD, "Programare", "../x") == 0);
     VERIFICA(lectie_sterge(RAD, "Programare", "Pointeri 2", eroare, sizeof eroare) == -1);
 
     /* materie cu o lecție înăuntru: se șterge cu tot cu lecție */
+    /* fișierul ascuns pus de Finder nu împiedică ștergerea */
+    VERIFICA(fisier_scrie(RAD "/Programare/.DS_Store", "x", eroare, sizeof eroare) == 0);
     VERIFICA(materie_sterge(RAD, "Programare", eroare, sizeof eroare) == 0);
+    VERIFICA(!materie_exista(RAD, "Programare"));
     VERIFICA(materii_listeaza(RAD, &l, eroare, sizeof eroare) == 0);
     VERIFICA(l.nr == 0);
     lista_texte_elibereaza(&l);
@@ -120,6 +129,33 @@ static void test_fisiere_problema(void)
     VERIFICA(fisier_citeste(NULL, eroare, sizeof eroare) == NULL);
 }
 
+/* Căi așa cum ajung ele în Terminal: trase din Finder sau copiate. */
+static int cale_ok(const char *lipit, const char *asteptat)
+{
+    char cale[200];
+    snprintf(cale, sizeof cale, "%s", lipit);
+    cale_curata(cale, sizeof cale);
+    return strcmp(cale, asteptat) == 0;
+}
+
+static void test_cale_curata(void)
+{
+    VERIFICA(cale_ok("date/demo_lectie.json", "date/demo_lectie.json"));
+    VERIFICA(cale_ok("  /Users/eu/lectie.json  ", "/Users/eu/lectie.json"));
+    VERIFICA(cale_ok("'/Users/eu/lectia mea.json' ", "/Users/eu/lectia mea.json"));
+    VERIFICA(cale_ok("\"/Users/eu/lectia mea.json\"", "/Users/eu/lectia mea.json"));
+    VERIFICA(cale_ok("/Users/eu/lectia\\ mea\\ \\(1\\).json ", "/Users/eu/lectia mea (1).json"));
+    VERIFICA(cale_ok("", "") && cale_ok("   ", "") && cale_ok("'", "'") && cale_ok("''", ""));
+
+    const char *acasa = getenv("HOME");
+    char asteptat[300];
+    snprintf(asteptat, sizeof asteptat, "%s/Downloads/x.json", acasa != NULL ? acasa : "~");
+    VERIFICA(cale_ok("~/Downloads/x.json", asteptat));
+    char mic[5] = "~/ab";                              /* nu încape: rămâne cum era */
+    cale_curata(mic, sizeof mic);
+    VERIFICA(acasa == NULL || strlen(acasa) < 2 || strcmp(mic, "~/ab") == 0);
+}
+
 void teste_storage(void)
 {
     curata();
@@ -132,4 +168,5 @@ void teste_storage(void)
     test_fisiere_problema();
 
     curata();
+    test_cale_curata();
 }

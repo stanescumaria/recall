@@ -18,6 +18,8 @@ int main(void)
     teste_study();
     printf("Teste Weak Spots...\n");
     teste_weak();
+    printf("Teste export pentru pagina web...\n");
+    teste_export();
 
     printf("\n%d verificari, %d picate\n", teste_rulate, teste_picate);
     return teste_picate == 0 ? 0 : 1;   /* 1 = make test raportează eșec */

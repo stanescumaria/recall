@@ -1,5 +1,5 @@
 # Makefile — Recall
-# Comenzi: make (compilează), make run, make test, make asan, make clean
+# Comenzi: make (compilează), make run, make web, make test, make asan, make clean
 
 CC     = gcc
 CFLAGS = -std=c11 -Wall -Wextra -Werror -g -Isrc -Iexternal/cJSON
@@ -21,6 +21,15 @@ recall: $(SRC) $(HDR) $(CJSON)
 run: recall
 	./recall
 
+# Interfața grafică: programul C scrie web/date.json, apoi server.py deschide
+# pagina în browser. Merge doar pe laptopul meu. Se oprește cu Ctrl+C.
+# Dacă portul e ocupat de alt program: make web PORT=8422
+PORT ?= 8421
+
+web: recall
+	./recall --export-web
+	python3 server.py $(PORT)
+
 test: $(LIB_SRC) $(TESTS) $(CJSON)
 	$(CC) $(CFLAGS) -o test_runner $(LIB_SRC) $(CJSON) $(TESTS) $(LDLIBS)
 	./test_runner
@@ -33,4 +42,4 @@ asan: clean test
 clean:
 	rm -rf recall test_runner *.dSYM tests/tmp_date
 
-.PHONY: all run test asan clean
+.PHONY: all run web test asan clean

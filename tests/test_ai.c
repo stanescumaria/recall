@@ -206,7 +206,7 @@ static void test_uneste_parti(void)
         VERIFICA(materie_din_json(json, &m, eroare, sizeof eroare) == 0);
         if (m.nr_lectii == 1) {
             Lectie *l = &m.lectii[0];
-            VERIFICA(strcmp(l->titlu, "Vectori în C") == 0);      /* titlul dat de AI */
+            VERIFICA(strcmp(l->titlu, "vectori") == 0);   /* numele ales de tine, nu cel dat de AI */
             VERIFICA(l->ordine_pasi.nr == 2);
             VERIFICA(l->nr_intrebari == 1 && l->nr_exercitii == 1);
             VERIFICA(l->fisa.nr_sectiuni == 1 && l->fisa.nr_retete == 1);
@@ -236,6 +236,44 @@ static void test_uneste_parti(void)
     VERIFICA(strstr(eroare, "fisa") != NULL);
 }
 
+/* Când AI-ul e aglomerat: cât așteptăm și pe cine întrebăm în loc. */
+static void test_incercari(void)
+{
+    VERIFICA(ai_pauza(1, 4) == 1 && ai_pauza(3, 4) == 1);
+    VERIFICA(ai_pauza(4, 4) == 10 && ai_pauza(8, 4) == 20 && ai_pauza(12, 4) == 40);
+    VERIFICA(ai_pauza(16, 4) == 60 && ai_pauza(400, 4) == 60);
+    VERIFICA(ai_pauza(1, 1) == 10 && ai_pauza(0, 4) == 1 && ai_pauza(3, 0) == 1);
+
+    ConfigAI cfg = { .furnizor = "gemini", .model = "modelul-meu" };
+    for (int tura = 0; tura < 2; tura++)               /* le ia pe rând, apoi de la capăt */
+        for (int i = 0; i < GEMINI_NR_MODELE; i++) {
+            ai_alt_model(&cfg);
+            VERIFICA(strcmp(cfg.model, GEMINI_MODELE[i]) == 0);
+        }
+}
+
+/* Fiecare răspuns e verificat imediat ce vine, nu abia la final. */
+static void test_parte_buna(void)
+{
+    VERIFICA(ai_parte_buna(PARTE_ARBORE, "{\"radacina\":{\"titlu\":\"Vectori\"}}", eroare, sizeof eroare));
+    VERIFICA(ai_parte_buna(PARTE_EXERCITII, "```json\n{\"exercitii\":[]}\n```", eroare, sizeof eroare));
+    VERIFICA(!ai_parte_buna(PARTE_ARBORE, "{\"radacina\":{}}", eroare, sizeof eroare));
+    VERIFICA(!ai_parte_buna(PARTE_FISA, "{\"sectiuni\":[{\"titlu\":\"fara definitie\"}]}", eroare, sizeof eroare));
+    VERIFICA(strstr(eroare, "definitie") != NULL);
+    VERIFICA(!ai_parte_buna(PARTE_QUIZ, "{\"intrebari\":[{\"id\":\"q01\",\"intrebare\":\"?\","
+                            "\"variante\":[\"a\",\"b\"],\"corecte\":[7],\"explicatie\":\"e\"}]}",
+                            eroare, sizeof eroare));
+    VERIFICA(!ai_parte_buna(PARTE_QUIZ, "{\"intrebari\": [", eroare, sizeof eroare));   /* tăiat */
+    VERIFICA(!ai_parte_buna(PARTE_QUIZ, NULL, eroare, sizeof eroare));
+
+    /* un răspuns lung (peste limita unui singur text) nu e o greșeală */
+    static char lung[60000] = "{\"radacina\":{\"titlu\":\"T\",\"copii\":[";
+    for (int i = 0; i < 1500; i++) strcat(lung, i == 0 ? "{\"titlu\":\"un nod oarecare\"}"
+                                                      : ",{\"titlu\":\"un nod oarecare\"}");
+    strcat(lung, "]}}");
+    VERIFICA(ai_parte_buna(PARTE_ARBORE, lung, eroare, sizeof eroare));
+}
+
 void teste_ai(void)
 {
     test_env_valoare();
@@ -246,4 +284,6 @@ void teste_ai(void)
     test_extrage_json();
     test_raspunsuri_gemini();
     test_uneste_parti();
+    test_incercari();
+    test_parte_buna();
 }

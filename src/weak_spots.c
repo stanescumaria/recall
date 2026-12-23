@@ -155,44 +155,36 @@ static cJSON *weak_spot_in_json(const WeakSpot *w)
     return o;
 }
 
-/* Toată lista ca text JSON alocat (se eliberează cu cJSON_free), sau NULL. */
-static char *lista_in_text(const ListaWeakSpots *l)
+cJSON *weak_spots_in_json(const ListaWeakSpots *l)
 {
-    cJSON *rad = cJSON_CreateObject();
-    cJSON *v = cJSON_AddArrayToObject(rad, "weak_spots");
+    cJSON *v = cJSON_CreateArray();
     int ok = (v != NULL);
     for (int i = 0; ok && i < l->nr; i++) {
         cJSON *o = weak_spot_in_json(&l->v[i]);
         ok = (o != NULL && cJSON_AddItemToArray(v, o));
     }
-    char *text = ok ? cJSON_Print(rad) : NULL;
-    cJSON_Delete(rad);
-    return text;
+    if (ok) return v;
+    cJSON_Delete(v);
+    return NULL;
 }
 
 int weak_spots_salveaza(const ListaWeakSpots *l, const char *cale, char *eroare, size_t n)
 {
-    char *text = lista_in_text(l);
+    cJSON *rad = cJSON_CreateObject();
+    cJSON *v = weak_spots_in_json(l);
+    char *text = NULL;
+    if (v != NULL && cJSON_AddItemToObject(rad, "weak_spots", v))
+        text = cJSON_Print(rad);
+    else
+        cJSON_Delete(v);
+    cJSON_Delete(rad);
     if (text == NULL) {
         snprintf(eroare, n, "memorie insuficienta");
         return -1;
     }
-
-    /* Scriem întâi într-un fișier alăturat și abia la final îi dăm numele bun:
-       dacă programul se oprește la jumătate, lista veche rămâne întreagă. */
-    char temporar[MAX_CALE];
-    int lung = snprintf(temporar, sizeof temporar, "%s.tmp", cale);
-    FILE *f = (lung > 0 && lung < (int)sizeof temporar) ? fopen(temporar, "wb") : NULL;
-    int ok = 0;
-    if (f != NULL) {
-        ok = (fputs(text, f) != EOF);
-        if (fclose(f) != 0) ok = 0;
-        if (ok) ok = (rename(temporar, cale) == 0);
-        if (!ok) remove(temporar);
-    }
+    int r = fisier_scrie(cale, text, eroare, n);
     cJSON_free(text);
-    if (!ok) snprintf(eroare, n, "nu pot scrie fisierul \"%s\"", cale);
-    return ok ? 0 : -1;
+    return r;
 }
 
 /* ---------- citire ---------- */

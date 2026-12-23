@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>            /* sleep */
 #include "cJSON.h"
 #include "ai_import.h"
 #include "json_validator.h"
@@ -20,11 +21,13 @@ typedef struct {
     const char     *nume;              /* valoarea din AI_PROVIDER */
     const char     *variabila_cheie;   /* unde e cheia în .env */
     FunctieFurnizor trimite;
+    const char *const *modele;         /* le încercăm pe rând când unul e aglomerat */
+    const int      *nr_modele;
 } Furnizor;
 
 static const Furnizor FURNIZORI[] = {
-    { "gemini", "GEMINI_API_KEY", gemini_trimite },
-    /* Mai târziu: { "claude", "ANTHROPIC_API_KEY", claude_trimite }, */
+    { "gemini", "GEMINI_API_KEY", gemini_trimite, GEMINI_MODELE, &GEMINI_NR_MODELE },
+    /* Mai târziu, la fel, un rând pentru "claude". */
 };
 #define NR_FURNIZORI ((int)(sizeof FURNIZORI / sizeof FURNIZORI[0]))
 
@@ -177,6 +180,25 @@ int ai_timp_asteptare(size_t octeti)
     return secunde > AI_TIMP_MAXIM ? AI_TIMP_MAXIM : (int)secunde;
 }
 
+/* ---------- încercări repetate ---------- */
+
+int ai_pauza(int incercare, int nr_modele)
+{
+    if (nr_modele < 1 || incercare < 1 || incercare % nr_modele != 0) return 1;
+    int tura = incercare / nr_modele;              /* de câte ori le-am încercat pe toate */
+    return tura <= 3 ? 10 << (tura - 1) : 60;      /* 10, 20, 40, apoi 60 */
+}
+
+void ai_alt_model(ConfigAI *cfg)
+{
+    const Furnizor *f = gaseste_furnizor(cfg->furnizor);
+    if (f == NULL) return;
+    int urmator = 0;                               /* un model necunoscut: trecem la primul */
+    for (int i = 0; i < *f->nr_modele; i++)
+        if (strcmp(f->modele[i], cfg->model) == 0) urmator = (i + 1) % *f->nr_modele;
+    snprintf(cfg->model, sizeof cfg->model, "%s", f->modele[urmator]);
+}
+
 /* ---------- prompturi ---------- */
 
 char *ai_completeaza_sablon(const char *sablon, const char *const chei[],
@@ -295,10 +317,7 @@ char *ai_uneste_parti(const char *materie, const char *titlu,
     }
     cJSON_AddItemToArray(lectii, lectie);
 
-    /* titlul: cel dat de AI, dacă există; altfel numele ales de tine */
-    const cJSON *t = cJSON_GetObjectItemCaseSensitive(parti[PARTE_ARBORE], "titlu_lectie");
-    cJSON_AddStringToObject(lectie, "titlu",
-                            (cJSON_IsString(t) && t->valuestring[0] != '\0') ? t->valuestring : titlu);
+    cJSON_AddStringToObject(lectie, "titlu", titlu);   /* numele ales de tine, nu cel dat de AI */
 
     cJSON *v;
     if ((v = ia_camp(parti[PARTE_ARBORE], "radacina", 1, PARTE_ARBORE, &greseala, eroare, n)) != NULL)
@@ -345,15 +364,111 @@ static char *citeste_prompt(const char *fisier, char *eroare, size_t n)
     return text;
 }
 
-/* Salvează răspunsurile brute ale celor 4 cereri, ca să le poți vedea. */
-static void salveaza_brut(char *const raspunsuri[NR_PARTI])
+/* Lipește `bucata` la finalul lui `*text`, cu un rând gol între ele. 0 = succes. */
+static int lipeste(char **text, const char *bucata)
 {
-    FILE *f = fopen(AI_RASPUNS_BRUT, "wb");
-    if (f == NULL) return;
-    for (int i = 0; i < NR_PARTI; i++)
-        fprintf(f, "===== %s =====\n%s\n\n", NUME_PARTI[i],
-                raspunsuri[i] != NULL ? raspunsuri[i] : "(fara raspuns)");
-    fclose(f);
+    size_t vechi = *text != NULL ? strlen(*text) : 0;
+    char *nou = realloc(*text, vechi + strlen(bucata) + 2);
+    if (nou == NULL) return -1;
+    if (vechi > 0) nou[vechi++] = '\n';
+    strcpy(nou + vechi, bucata);
+    *text = nou;
+    return 0;
+}
+
+char *ai_prompt_manual(char *eroare, size_t n)
+{
+    static const char *TITLURI[NR_PARTI] = {
+        "\n=== PARTEA 1 DIN 4 ===\n", "\n=== PARTEA 2 DIN 4 ===\n",
+        "\n=== PARTEA 3 DIN 4 ===\n", "\n=== PARTEA 4 DIN 4 ===\n"
+    };
+    const char *chei[] = { "NR_INTREBARI", "NR_EXERCITII", "LIM_SCURT", "LIM_MAXIM",
+                           "TEXT_LECTIE" };
+    /* Lecția apare întreagă doar în partea 1; în rest trimitem la ea. */
+    const char *valori[] = { AI_NR_INTREBARI, AI_NR_EXERCITII, AI_LIM_SCURT, AI_LIM_MAXIM,
+                             "(aceeași lecție ca în partea 1)" };
+    char *total = NULL;
+
+    /* pasul 0: instrucțiunile; 1..4: părțile; 5: cum arată răspunsul unit */
+    for (int i = 0; i < NR_PARTI + 2; i++) {
+        const char *fisier = i == 0 ? "system.md"
+                           : i <= NR_PARTI ? FISIER_PARTI[i - 1] : "raspuns_unic.md";
+        char *sablon = citeste_prompt(fisier, eroare, n);
+        if (sablon == NULL) {
+            free(total);
+            return NULL;
+        }
+        char *bucata = ai_completeaza_sablon(sablon, chei, valori, i <= 1 ? 4 : 5);
+        free(sablon);
+        int ok = bucata != NULL
+              && (i == 0 || i > NR_PARTI || lipeste(&total, TITLURI[i - 1]) == 0)
+              && lipeste(&total, bucata) == 0;
+        free(bucata);
+        if (!ok) {
+            free(total);
+            snprintf(eroare, n, "memorie insuficienta");
+            return NULL;
+        }
+    }
+    return total;
+}
+
+int ai_parte_buna(ParteLectie parte, const char *raspuns, char *eroare, size_t n)
+{
+    /* Punem răspunsul într-o lecție în care celelalte 3 părți sunt cele mai
+       scurte corecte. Dacă lecția nu trece de validator, vina e a părții noastre. */
+    char arbore[] = "{\"radacina\":{\"titlu\":\"-\"}}";
+    char fisa[] = "{\"sectiuni\":[{\"titlu\":\"-\",\"definitie\":\"-\"}]}";
+    char quiz[] = "{\"intrebari\":[]}", exercitii[] = "{\"exercitii\":[]}";
+    char *raspunsuri[NR_PARTI] = { arbore, fisa, quiz, exercitii };
+
+    raspunsuri[parte] = (char *)raspuns;           /* ai_uneste_parti doar îl citește */
+    char *json = ai_uneste_parti("-", "-", raspunsuri, eroare, n);
+    Materie m = {0};
+    int bun = json != NULL && materie_din_json(json, &m, eroare, n) == 0;
+    materie_elibereaza(&m);
+    free(json);
+    return bun;
+}
+
+/* Cere o parte a lecției până iese bună. Dacă modelul e aglomerat sau răspunsul
+   nu e valid, trece la alt model; după ce le-a încercat pe toate, așteaptă puțin.
+   Rămâne la modelul care a mers, pentru părțile următoare. */
+static int cere_parte(const Furnizor *f, ConfigAI *cfg, ParteLectie parte,
+                      const char *instructiuni, const char *prompt, int timp,
+                      char **raspuns, char *eroare, size_t n)
+{
+    int gresite = 0;
+    for (int i = 1; ; i++) {
+        printf("  [%d/%d] %s... ", parte + 1, NR_PARTI, NUME_PARTI[parte]);
+        fflush(stdout);
+        int r = f->trimite(cfg, instructiuni, prompt, timp, raspuns, eroare, n);
+        if (r == 0) {
+            if (ai_parte_buna(parte, *raspuns, eroare, n)) {
+                printf("gata\n");
+                fflush(stdout);
+                return 0;
+            }
+            scrie_fisier(AI_RASPUNS_BRUT, *raspuns);
+            free(*raspuns);
+            *raspuns = NULL;
+            r = AI_GRESIT;
+        }
+        if (r == AI_GRESIT) gresite++;
+        if (r == -1 || gresite == AI_RASPUNSURI_GRESITE || i == AI_INCERCARI) {
+            printf("eroare\n");
+            size_t l = strlen(eroare);
+            if (i > 1) snprintf(eroare + l, n - l, ". Am incercat de %d ori; incearca mai tarziu", i);
+            return -1;
+        }
+        int pauza = ai_pauza(i, *f->nr_modele);
+        ai_alt_model(cfg);
+        printf("nu inca\n    %s. Incerc din nou cu %s", eroare, cfg->model);
+        if (pauza > 1) printf(", peste %d secunde", pauza);
+        printf(".\n");
+        fflush(stdout);
+        sleep((unsigned)pauza);
+    }
 }
 
 int ai_importa_lectie(const char *cale_env, const char *radacina,
@@ -397,37 +512,21 @@ int ai_importa_lectie(const char *cale_env, const char *radacina,
     /* 3. Cele 4 cereri, una după alta, la furnizorul ales. */
     const Furnizor *f = gaseste_furnizor(cfg.furnizor);
     for (int i = 0; i < NR_PARTI; i++) {
-        printf("  [%d/%d] %s... ", i + 1, NR_PARTI, NUME_PARTI[i]);
-        fflush(stdout);
-
         char *prompt = ai_completeaza_sablon(sabloane[i], chei, valori, nr_chei);
         if (prompt == NULL) { snprintf(eroare, n, "memorie insuficienta"); goto final; }
         char eroare_parte[400];
-        int ok = f->trimite(&cfg, instructiuni, prompt, timp, &raspunsuri[i],
-                            eroare_parte, sizeof eroare_parte);
+        int ok = cere_parte(f, &cfg, (ParteLectie)i, instructiuni, prompt, timp,
+                            &raspunsuri[i], eroare_parte, sizeof eroare_parte);
         free(prompt);
         if (ok != 0) {
-            printf("eroare\n");
             snprintf(eroare, n, "la %s: %s", NUME_PARTI[i], eroare_parte);
             goto final;
         }
-        printf("gata\n");
     }
 
-    /* 4. Unim, verificăm, salvăm. Un rezultat greșit NU ajunge în materie. */
-    char eroare_json[300];
-    json = ai_uneste_parti(materie, lectie, raspunsuri, eroare_json, sizeof eroare_json);
-    if (json == NULL) {
-        salveaza_brut(raspunsuri);
-        snprintf(eroare, n, "%s. Raspunsurile brute sunt in %s", eroare_json, AI_RASPUNS_BRUT);
-        goto final;
-    }
-    if (materie_din_json(json, &m, eroare_json, sizeof eroare_json) != 0) {
-        scrie_fisier(AI_RASPUNS_UNIT, json);
-        snprintf(eroare, n, "lectia facuta de AI nu e valida (%s). Am pus-o in %s; "
-                 "o poti corecta si importa cu optiunea 6", eroare_json, AI_RASPUNS_UNIT);
-        goto final;
-    }
+    /* 4. Unim, verificăm încă o dată totul, salvăm. O lecție greșită NU ajunge în materie. */
+    json = ai_uneste_parti(materie, lectie, raspunsuri, eroare, n);
+    if (json == NULL || materie_din_json(json, &m, eroare, n) != 0) goto final;
     r = lectie_salveaza(radacina, materie, lectie, json, eroare, n);
 
 final:

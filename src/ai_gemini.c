@@ -13,6 +13,12 @@
 #define GEMINI_URL  "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
 #define MAX_RASPUNS (8 * 1024 * 1024)   /* cel mult 8 MB de răspuns */
 
+/* Toate au nivel gratuit: https://ai.google.dev/gemini-api/docs/pricing */
+const char *const GEMINI_MODELE[] = {
+    "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash",
+};
+const int GEMINI_NR_MODELE = (int)(sizeof GEMINI_MODELE / sizeof GEMINI_MODELE[0]);
+
 /* ---------- primirea răspunsului bucată cu bucată ---------- */
 
 typedef struct {
@@ -72,7 +78,6 @@ static char *corp_cerere(const char *instructiuni, const char *prompt)
     cJSON_AddStringToObject(mesaj, "role", "user");
     cJSON_AddItemToArray(continut, mesaj);
     cJSON_AddStringToObject(config, "responseMimeType", "application/json");
-    cJSON_AddNumberToObject(config, "temperature", AI_TEMPERATURA);
 
     cJSON_AddItemToObject(rad, "system_instruction", sistem);
     cJSON_AddItemToObject(rad, "contents", continut);
@@ -233,6 +238,7 @@ int gemini_trimite(const ConfigAI *cfg, const char *instructiuni, const char *pr
     }
     if (rez != CURLE_OK) {
         snprintf(eroare, n, "cererea catre Gemini a esuat: %s", curl_easy_strerror(rez));
+        r = AI_OCUPAT;
         goto final;
     }
 
@@ -244,17 +250,18 @@ int gemini_trimite(const ConfigAI *cfg, const char *instructiuni, const char *pr
         if (cod == 401 || cod == 403)
             snprintf(eroare, n, "cheia API nu e acceptata; verifica GEMINI_API_KEY din .env (%s)", detalii);
         else if (cod == 404)
-            snprintf(eroare, n, "modelul \"%s\" nu exista; verifica AI_MODEL din .env", cfg->model);
+            snprintf(eroare, n, "modelul %s nu exista", cfg->model);
         else if (cod == 429)
-            snprintf(eroare, n, "prea multe cereri sau ai atins limita gratuita; incearca mai tarziu");
-        else if (cod >= 500)
-            snprintf(eroare, n, "serverul Gemini are probleme acum (%ld); incearca din nou", cod);
+            snprintf(eroare, n, "limita gratuita e atinsa la %s (429)", cfg->model);
+        else if (cod == 408 || cod >= 500)
+            snprintf(eroare, n, "Gemini e aglomerat (%ld)", cod);
         else
             snprintf(eroare, n, "Gemini a respins cererea (%ld): %s", cod, detalii);
+        if (cod == 404 || cod == 408 || cod == 429 || cod >= 500) r = AI_OCUPAT;
         goto final;
     }
 
-    r = gemini_extrage_text(b.date, raspuns, eroare, n);
+    r = gemini_extrage_text(b.date, raspuns, eroare, n) == 0 ? 0 : AI_GRESIT;
 
 final:
     if (r != 0) ascunde_cheia(eroare, cfg->cheie);

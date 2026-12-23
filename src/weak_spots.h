@@ -40,6 +40,10 @@ int weak_spots_redenumeste(ListaWeakSpots *l, const char *materie, const char *l
 int weak_spots_salveaza(const ListaWeakSpots *l, const char *cale, char *eroare, size_t n);
 int weak_spots_citeste(ListaWeakSpots *l, const char *cale, char *eroare, size_t n);
 
+/* Lista ca JSON (cJSON_Delete o eliberează), sau NULL. O folosesc salvarea și
+   exportul pentru pagina web. */
+struct cJSON *weak_spots_in_json(const ListaWeakSpots *l);
+
 /* Afișează lista, cu textul întrebărilor luat din lecții. */
 void weak_spots_afiseaza(const ListaWeakSpots *l, const char *radacina, time_t acum,
                          FILE *out);
