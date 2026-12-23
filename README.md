@@ -7,8 +7,9 @@ modulul **Weak Spots**, ca să le repeți până le știi.
 Proiect pentru tema PCLP 2026–2027 „Construiți o aplicație cu AI”.
 Motorul e scris în C; o pagină web simplă va afișa rezultatele.
 
-> Stare: în lucru. Programul are un meniu în terminal pentru materii și lecții
-> și verifică strict fișierele `.json` ale lecțiilor.
+> Stare: în lucru. Programul are un meniu în terminal pentru materii și lecții,
+> verifică strict fișierele `.json`, desenează arborele lecției (opțiunea 11) și
+> rulează quiz-ul (opțiunea 12).
 
 ## Cum compilez și rulez
 

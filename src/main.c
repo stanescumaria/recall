@@ -1,11 +1,13 @@
 /* src/main.c — meniul din terminal al aplicației Recall. */
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include <stdlib.h>
 #include "ai_import.h"
 #include "json_validator.h"
 #include "models.h"
 #include "storage.h"
+#include "study_engine.h"
 
 #define MAX_LINIE 1024
 
@@ -80,6 +82,40 @@ static void afiseaza_rezumat(const Materie *m)
     }
 }
 
+/* Citește o lecție salvată în `m` (o eliberezi tu cu materie_elibereaza). */
+static int incarca_lectie(const char *rad, const char *materie, const char *lectie,
+                          Materie *m, char *eroare, size_t n)
+{
+    char *text = lectie_citeste(rad, materie, lectie, eroare, n);
+    if (text == NULL) return -1;
+    int r = materie_din_json(text, m, eroare, n);
+    free(text);
+    return r;
+}
+
+/* Un fișier are de obicei o singură lecție, dar formatul permite mai multe. */
+static void arata_arborele(const Materie *m)
+{
+    for (int i = 0; i < m->nr_lectii; i++) {
+        printf("\n");
+        arbore_afiseaza(m->lectii[i].radacina, stdout);
+    }
+}
+
+static int fa_quiz(const Materie *m, char *eroare, size_t n)
+{
+    for (int i = 0; i < m->nr_lectii; i++) {
+        RezultatQuiz rez;
+        printf("\nQuiz: %s\n", m->lectii[i].titlu);
+        if (quiz_ruleaza(&m->lectii[i], 1, stdin, stdout, &rez) != 0) {
+            snprintf(eroare, n, "memorie insuficienta");
+            return -1;
+        }
+        rezultat_quiz_elibereaza(&rez);     /* la #5, greșelile merg în Weak Spots */
+    }
+    return 0;
+}
+
 static void afiseaza_meniu(void)
 {
     printf("\n=== Recall ===\n"
@@ -93,6 +129,8 @@ static void afiseaza_meniu(void)
            "8. Sterge o lectie\n"
            "9. Verifica un fisier .json\n"
            "10. Importa automat cu AI (din notite .txt)\n"
+           "11. Arata arborele unei lectii\n"
+           "12. Fa quiz-ul unei lectii\n"
            "0. Iesire\n");
 }
 
@@ -102,7 +140,8 @@ int main(void)
     char eroare[512];
     char optiune[16], a[MAX_LINIE], b[MAX_LINIE], c[MAX_LINIE];
 
-    printf("Recall v0.4 - recapitulare cu Weak Spots\n");
+    srand((unsigned)time(NULL));     /* altă ordine la quiz la fiecare pornire */
+    printf("Recall v0.5 - recapitulare cu Weak Spots\n");
     if (storage_pregateste(rad, eroare, sizeof eroare) != 0) {
         printf("Eroare: %s\n", eroare);
         return 1;
@@ -199,6 +238,22 @@ int main(void)
             if (citeste_linie("Calea notitelor (.txt): ", c, sizeof c) != 0) break;
             r = ai_importa_lectie(AI_CALE_ENV, rad, a, b, c, eroare, sizeof eroare);
             if (r == 0) printf("Lectia \"%s\" a fost creata de AI, verificata si salvata.\n", b);
+            break;
+        case 11:
+        case 12:
+            if (citeste_linie("Materia: ", a, sizeof a) != 0) break;
+            r = lectii_listeaza(rad, a, &lista, eroare, sizeof eroare);
+            if (r != 0) break;
+            afiseaza_lista(&lista, "(nicio lectie inca: adauga una cu 6 sau 10)");
+            if (lista.nr == 0) break;
+            if (citeste_linie("Lectia: ", b, sizeof b) != 0) break;
+            {
+                Materie m = {0};
+                r = incarca_lectie(rad, a, b, &m, eroare, sizeof eroare);
+                if (r == 0 && alegere == 11) arata_arborele(&m);
+                if (r == 0 && alegere == 12) r = fa_quiz(&m, eroare, sizeof eroare);
+                materie_elibereaza(&m);
+            }
             break;
         case 0:
             printf("La revedere!\n");

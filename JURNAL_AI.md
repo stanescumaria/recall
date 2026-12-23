@@ -62,6 +62,7 @@ Aici notez sincer cum am folosit AI-ul în proiect.
 | Data | Tichet | Ce am cerut AI-ului | Ce am verificat eu |
 |---|---|---|---|
 | 2026-12-20 | #1 Fundația | Structura repo-ului, SPEC, README, Makefile, lecție demo | `make run` merge; am redenumit `Makefile.txt`; commit + push |
-| 2026-12-21 | #2 models.h + storage.c | Structuri, funcții de eliberare, meniu pentru materii și lecții | `make test` (111 verificări), `leaks` fără scurgeri, meniul din terminal |
-| 2026-12-21 | #3 cJSON + validator | Citirea și verificarea strictă a JSON-ului | `make test` (168), opțiunea 9 pe lecția demo |
+| 2026-12-21 | #2 models.h + storage.c | Structuri, funcții de eliberare, meniu pentru materii și lecții | `make test` (111 verificări), am rulat `leaks --atExit -- ./test_runner` |
+| 2026-12-21 | #3 cJSON + validator | Citirea și verificarea strictă a JSON-ului | `make test` (168 verificări); commit + push |
 | 2026-12-21 | #11 Import cu Gemini | 4 cereri cu prompturile mele, răspunsuri multiple la quiz, fișa de teorie | `make test` (273); de completat după testul cu cheia reală |
+| 2026-12-23 | #4 Arbore + quiz în terminal | Desenul arborelui, quiz cu întrebări și variante amestecate, scor și „De recitit” | am importat lecția demo (opțiunea 6) și am făcut quiz-ul (opțiunea 12) |

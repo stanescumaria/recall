@@ -14,6 +14,8 @@ int main(void)
     teste_validator();
     printf("Teste import AI (fara internet)...\n");
     teste_ai();
+    printf("Teste arbore si quiz...\n");
+    teste_study();
 
     printf("\n%d verificari, %d picate\n", teste_rulate, teste_picate);
     return teste_picate == 0 ? 0 : 1;   /* 1 = make test raportează eșec */
