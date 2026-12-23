@@ -12,11 +12,11 @@ static char eroare[256];
 /* Șterge tot ce a rămas de la o rulare anterioară. */
 static void curata(void)
 {
-    ListaNume l = {0};
+    ListaTexte l = {0};
     if (materii_listeaza(RAD, &l, eroare, sizeof eroare) == 0)
         for (int i = 0; i < l.nr; i++)
             materie_sterge(RAD, l.v[i], eroare, sizeof eroare);
-    lista_nume_elibereaza(&l);
+    lista_texte_elibereaza(&l);
     remove(RAD);                /* remove() șterge și un dosar gol */
 }
 
@@ -38,7 +38,7 @@ static void test_nume(void)
 
 static void test_materii(void)
 {
-    ListaNume l = {0};
+    ListaTexte l = {0};
 
     VERIFICA(materie_creeaza(RAD, "PCLP", eroare, sizeof eroare) == 0);
     VERIFICA(materie_creeaza(RAD, "PCLP", eroare, sizeof eroare) == -1); /* există deja */
@@ -61,12 +61,12 @@ static void test_materii(void)
 
     VERIFICA(materii_listeaza(RAD, &l, eroare, sizeof eroare) == 0);
     VERIFICA(l.nr == 1 && strcmp(l.v[0], "Programare") == 0);
-    lista_nume_elibereaza(&l);
+    lista_texte_elibereaza(&l);
 }
 
 static void test_lectii(void)
 {
-    ListaNume l = {0};
+    ListaTexte l = {0};
     const char *continut = "{ \"titlu\": \"Pointeri în C\" }";
 
     VERIFICA(lectie_salveaza(RAD, "Programare", "Pointeri", continut,
@@ -100,7 +100,7 @@ static void test_lectii(void)
     VERIFICA(materie_sterge(RAD, "Programare", eroare, sizeof eroare) == 0);
     VERIFICA(materii_listeaza(RAD, &l, eroare, sizeof eroare) == 0);
     VERIFICA(l.nr == 0);
-    lista_nume_elibereaza(&l);
+    lista_texte_elibereaza(&l);
 }
 
 static void test_fisiere_problema(void)

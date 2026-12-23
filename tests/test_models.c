@@ -83,7 +83,8 @@ static void test_lectie_si_materie(void)
         q->variante[0] = text_copiaza("citeste valoarea");
         q->variante[1] = text_copiaza("da adresa");
         q->nr_variante = 2;
-        q->corect = 0;
+        q->corecte[0] = 0;
+        q->nr_corecte = 1;
         q->explicatie = text_copiaza("*p e valoarea de la adresa din p");
     }
 
@@ -93,6 +94,30 @@ static void test_lectie_si_materie(void)
         l->nr_exercitii = 1;
         l->exercitii[0].nivel = MEDIU;
         l->exercitii[0].enunt = text_copiaza("Scrie o functie swap cu pointeri.");
+        lista_texte_adauga(&l->exercitii[0].solutie, "Pasul 1");
+        lista_texte_adauga(&l->exercitii[0].solutie, "Pasul 2");
+    }
+
+    lista_texte_adauga(&l->ordine_pasi, "Verific intai X.");
+
+    /* fișa: o secțiune cu exemplu și o rețetă rapidă */
+    l->fisa.sectiuni = calloc(1, sizeof *l->fisa.sectiuni);
+    l->fisa.retete = calloc(1, sizeof *l->fisa.retete);
+    VERIFICA(l->fisa.sectiuni != NULL && l->fisa.retete != NULL);
+    if (l->fisa.sectiuni != NULL) {
+        l->fisa.nr_sectiuni = 1;
+        SectiuneFisa *s = &l->fisa.sectiuni[0];
+        s->titlu = text_copiaza("Pointeri");
+        s->definitie = text_copiaza("Tin adrese.");
+        lista_texte_adauga(&s->cum_aplici, "declar");
+        s->exemplu_enunt = text_copiaza("int *p = &x;");
+        lista_texte_adauga(&s->exemplu_pasi, "p arata spre x");
+        lista_texte_adauga(&s->greseli, "*p pe NULL");
+    }
+    if (l->fisa.retete != NULL) {
+        l->fisa.nr_retete = 1;
+        l->fisa.retete[0].daca_mi_se_cere = text_copiaza("X");
+        l->fisa.retete[0].fac = text_copiaza("Y");
     }
 
     materie_elibereaza(&m);    /* eliberează materia, lecția și tot ce e în ea */
@@ -102,12 +127,12 @@ static void test_lectie_si_materie(void)
 
 static void test_liste(void)
 {
-    ListaNume l = {0};
+    ListaTexte l = {0};
     for (int i = 0; i < 20; i++)
-        VERIFICA(lista_nume_adauga(&l, "nume") == 0);
+        VERIFICA(lista_texte_adauga(&l, "nume") == 0);
     VERIFICA(l.nr == 20);
-    VERIFICA(lista_nume_adauga(&l, NULL) == -1);
-    lista_nume_elibereaza(&l);
+    VERIFICA(lista_texte_adauga(&l, NULL) == -1);
+    lista_texte_elibereaza(&l);
     VERIFICA(l.v == NULL && l.nr == 0);
 
     ListaWeakSpots ws = {0};

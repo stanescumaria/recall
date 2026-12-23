@@ -21,6 +21,20 @@ make test   # rulează testele
 make clean  # șterge fișierele compilate
 ```
 
+## Import automat cu AI (opțional)
+
+Fără cheie, aplicația merge normal: lecțiile se importă din fișiere `.json`
+(opțiunea 6). Cu o cheie Gemini, opțiunea 10 face lecția din notițe `.txt`:
+
+```
+cp .env.example .env     # apoi pune cheia în .env (fișierul nu intră în Git)
+make run                 # alege 10
+```
+
+Prompturile trimise la AI sunt în `date/prompt/` și se pot modifica fără
+recompilare. Pe Linux ai nevoie de `libcurl` pentru compilare
+(`sudo apt install libcurl4-openssl-dev`); pe macOS e deja instalat.
+
 ## Ce găsești în repo
 
 | Cale | Ce conține |
@@ -30,6 +44,8 @@ make clean  # șterge fișierele compilate
 | `src/` | codul C |
 | `tests/` | testele automate |
 | `date/` | lecții demo în format JSON |
+| `date/prompt/` | prompturile pentru importul cu AI |
+| `.env.example` | model pentru `.env` (cheia API, fără valoare) |
 | `web/` | pagina web (vine mai târziu) |
 | `external/cJSON/` | biblioteca cJSON (nu e scrisă de mine) |
 
@@ -42,3 +58,7 @@ make clean  # șterge fișierele compilate
 - **cJSON** v1.7.19: bibliotecă externă pentru citirea JSON, licența MIT,
   copiată neschimbată din sursa oficială https://github.com/DaveGamble/cJSON.
   Licența și detaliile sursei sunt în `external/cJSON/` (`LICENSE`, `SURSA.md`).
+- **libcurl**: bibliotecă de sistem pentru cererile HTTP către AI (nu e copiată
+  în repo), licența curl (asemănătoare MIT), https://curl.se/docs/copyright.html.
+- **Gemini API** (Google): folosit doar dacă ai cheia ta în `.env`. Textul lecției
+  e trimis la Google; nu trimite date personale.

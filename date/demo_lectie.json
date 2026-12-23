@@ -27,25 +27,71 @@
           }
         ]
       },
+      "ordine_pasi": [
+        "Verific întâi că pointerul arată spre ceva (nu e NULL).",
+        "Folosesc *p ca să citesc sau să schimb valoarea de la adresă."
+      ],
       "intrebari": [
         {
-          "id": "pointeri-q1",
+          "id": "q01",
           "intrebare": "Ce afișează codul: int x = 5; int *p = &x; *p = 7; printf(\"%d\", x); ?",
           "variante": ["5", "7", "adresa lui x", "eroare de compilare"],
-          "corect": 1,
+          "corecte": [1],
           "explicatie": "p arată spre x, deci *p = 7 schimbă chiar valoarea lui x.",
           "sectiune_teorie": "Dereferențiere"
         },
         {
-          "id": "pointeri-q2",
-          "intrebare": "Ce valoare ar trebui să primească un pointer care încă nu arată spre nimic?",
-          "variante": ["0x1", "NULL", "-1"],
-          "corect": 1,
-          "explicatie": "NULL marchează clar că pointerul nu e folosibil; îl putem verifica înainte de *p.",
+          "id": "q02",
+          "intrebare": "Care afirmații despre un pointer egal cu NULL sunt adevărate?",
+          "variante": [
+            "Nu arată spre nicio variabilă.",
+            "Poate fi dereferențiat fără probleme.",
+            "Poate fi verificat cu if (p == NULL).",
+            "Ține minte valoarea 0 a unei variabile."
+          ],
+          "corecte": [0, 2],
+          "explicatie": "NULL înseamnă „nicio adresă”; îl verificăm înainte de *p, pentru că *p pe NULL oprește programul.",
           "sectiune_teorie": "Declarare și inițializare"
         }
       ],
-      "exercitii": []
+      "exercitii": [
+        {
+          "nivel": "USOR",
+          "teorie_necesara": "&x dă adresa lui x, iar *p e valoarea de la adresa din p.",
+          "enunt": "Scrie o funcție dubleaza(int *p) care dublează valoarea spre care arată p.",
+          "indiciu": "Valoarea se citește și se scrie prin *p.",
+          "solutie": [
+            "Funcția primește adresa, deci poate schimba variabila originală.",
+            "Scriu *p = *p * 2; ca să dublez valoarea de la adresă.",
+            "Rezultat: void dubleaza(int *p) { *p = *p * 2; }"
+          ],
+          "sectiune_teorie": "Dereferențiere"
+        }
+      ],
+      "fisa": {
+        "sectiuni": [
+          {
+            "nr": 1,
+            "titlu": "Ce este un pointer",
+            "definitie": "Un pointer e o variabilă care ține minte o adresă din memorie, nu o valoare obișnuită.",
+            "cum_aplici": [
+              "Declar pointerul cu tipul variabilei: int *p;",
+              "Îi dau o adresă: p = &x;",
+              "Folosesc *p ca să lucrez cu valoarea lui x."
+            ],
+            "cum_recunosc": "Enunțul cere ca o funcție să schimbe o variabilă primită sau vorbește despre adrese.",
+            "exemplu": {
+              "enunt": "int x = 3; int *p = &x; *p = *p + 1; Cât este x?",
+              "pasi": ["p arată spre x.", "*p + 1 = 3 + 1 = 4 se scrie în x.", "x = 4."]
+            },
+            "greseli": ["Folosesc *p înainte să-i dau o adresă lui p."],
+            "pagina_curs": 0
+          }
+        ],
+        "retete_rapide": [
+          { "daca_mi_se_cere": "o funcție care schimbă o variabilă", "fac": "îi trimit adresa (&x) și lucrez cu *p" }
+        ]
+      }
     }
   ]
 }

@@ -12,6 +12,8 @@ int main(void)
     teste_storage();
     printf("Teste validator JSON...\n");
     teste_validator();
+    printf("Teste import AI (fara internet)...\n");
+    teste_ai();
 
     printf("\n%d verificari, %d picate\n", teste_rulate, teste_picate);
     return teste_picate == 0 ? 0 : 1;   /* 1 = make test raportează eșec */

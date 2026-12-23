@@ -24,12 +24,19 @@ typedef struct NodArbore {
     int   cap_copii;                 /* câte locuri are vectorul acum */
 } NodArbore;
 
+/* O listă de texte (nume de materii, pași de soluție, greșeli frecvente...). */
+typedef struct {
+    char **v;
+    int nr, cap;
+} ListaTexte;
+
 typedef struct {
     char *id;
     char *intrebare;
     char *variante[MAX_VARIANTE];
     int   nr_variante;
-    int   corect;                    /* index valid: 0 .. nr_variante-1 */
+    int   corecte[MAX_VARIANTE];     /* indicii variantelor corecte (0 .. nr_variante-1) */
+    int   nr_corecte;                /* 1 = un singur răspuns; >1 = „alege toate” */
     char *explicatie;
     char *sectiune_teorie;
 } IntrebareQuiz;
@@ -37,12 +44,37 @@ typedef struct {
 typedef enum { USOR, MEDIU, APROFUNDARE } Nivel;
 
 typedef struct {
-    Nivel nivel;
-    char *enunt;
-    char *indiciu;
-    char *solutie;
-    char *sectiune_teorie;
+    Nivel      nivel;
+    char      *teorie_necesara;      /* teoria pe scurt, de deasupra problemei */
+    char      *enunt;
+    char      *indiciu;
+    ListaTexte solutie;              /* pașii soluției, în ordine */
+    char      *sectiune_teorie;
 } Exercitiu;
+
+/* ---- Fișa de teorie (devine PDF la Tichetul #7) ---- */
+
+typedef struct {
+    int        nr;
+    char      *titlu;
+    char      *definitie;
+    ListaTexte cum_aplici;           /* pașii „rețetei” */
+    char      *cum_recunosc;
+    char      *exemplu_enunt;        /* NULL = secțiunea nu are exemplu */
+    ListaTexte exemplu_pasi;
+    ListaTexte greseli;
+    int        pagina_curs;
+} SectiuneFisa;
+
+typedef struct {
+    char *daca_mi_se_cere;
+    char *fac;
+} RetetaRapida;
+
+typedef struct {
+    SectiuneFisa *sectiuni;  int nr_sectiuni;
+    RetetaRapida *retete;    int nr_retete;
+} Fisa;
 
 typedef struct {
     char  *id_intrebare;
@@ -61,20 +93,16 @@ typedef struct {
 typedef struct {
     char          *titlu;
     NodArbore     *radacina;
+    ListaTexte     ordine_pasi;    /* în ce ordine folosesc ideile (poate fi goală) */
     IntrebareQuiz *intrebari;  int nr_intrebari;
     Exercitiu     *exercitii;  int nr_exercitii;
+    Fisa           fisa;           /* nr_sectiuni = 0 dacă lecția nu are fișă */
 } Lectie;
 
 typedef struct {
     char   *nume;
     Lectie *lectii;  int nr_lectii;
 } Materie;
-
-/* O listă de nume (materii sau lecții), întoarsă de storage. */
-typedef struct {
-    char **v;
-    int nr, cap;
-} ListaNume;
 
 /* ---- Funcții ---- */
 
@@ -97,12 +125,14 @@ void nod_elibereaza(NodArbore *n);
    pentru că de obicei stă într-un vector sau pe stivă. Toate acceptă NULL. */
 void intrebare_elibereaza(IntrebareQuiz *q);
 void exercitiu_elibereaza(Exercitiu *e);
+void sectiune_fisa_elibereaza(SectiuneFisa *s);
+void fisa_elibereaza(Fisa *f);
 void lectie_elibereaza(Lectie *l);
 void materie_elibereaza(Materie *m);
 void lista_weak_spots_elibereaza(ListaWeakSpots *l);
-void lista_nume_elibereaza(ListaNume *l);
+void lista_texte_elibereaza(ListaTexte *l);
 
-/* Adaugă o copie a lui `nume` la listă. 0 = succes, -1 = eroare. */
-int lista_nume_adauga(ListaNume *l, const char *nume);
+/* Adaugă o copie a lui `text` la listă. 0 = succes, -1 = eroare. */
+int lista_texte_adauga(ListaTexte *l, const char *text);
 
 #endif

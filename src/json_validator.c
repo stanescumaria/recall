@@ -97,6 +97,50 @@ static const cJSON *lista(const cJSON *obiect, const char *camp, int obligatoriu
     return v;
 }
 
+/* Câmp „listă de texte” (de ex. pașii unei soluții). Fiecare element trebuie
+   să fie un text negol. `minim` = câte elemente trebuie să aibă cel puțin.
+   Dacă lista lipsește și nu e obligatorie, `rez` rămâne goală. */
+static int lista_texte(const cJSON *obiect, const char *camp, int obligatoriu, int minim,
+                       ListaTexte *rez, const char *unde, char *eroare, size_t n)
+{
+    int greseala;
+    const cJSON *l = lista(obiect, camp, obligatoriu, unde, eroare, n, &greseala);
+    if (greseala) return -1;
+    int nr = cJSON_GetArraySize(l);
+    if (l != NULL && nr < minim) {
+        snprintf(eroare, n, "%s: \"%s\" trebuie sa aiba cel putin %d elemente", unde, camp, minim);
+        return -1;
+    }
+    for (int i = 0; i < nr; i++) {
+        const cJSON *v = cJSON_GetArrayItem(l, i);
+        if (!cJSON_IsString(v) || v->valuestring == NULL || v->valuestring[0] == '\0') {
+            snprintf(eroare, n, "%s: elementul %d din \"%s\" trebuie sa fie un text negol",
+                     unde, i + 1, camp);
+            return -1;
+        }
+        if (strlen(v->valuestring) > MAX_TEXT_SIGURANTA) {
+            snprintf(eroare, n, "%s: elementul %d din \"%s\" este prea lung", unde, i + 1, camp);
+            return -1;
+        }
+        if (lista_texte_adauga(rez, v->valuestring) != 0) {
+            snprintf(eroare, n, "memorie insuficienta");
+            return -1;
+        }
+    }
+    return 0;
+}
+
+/* Compară două texte ignorând literele mari/mici (doar pentru litere ASCII). */
+static int egale_fara_majuscule(const char *a, const char *b)
+{
+    for (; *a != '\0' && *b != '\0'; a++, b++) {
+        char x = (*a >= 'A' && *a <= 'Z') ? (char)(*a - 'A' + 'a') : *a;
+        char y = (*b >= 'A' && *b <= 'Z') ? (char)(*b - 'A' + 'a') : *b;
+        if (x != y) return 0;
+    }
+    return *a == *b;
+}
+
 /* ---------- arbore ---------- */
 
 static NodArbore *nod_din_json(const cJSON *j, int adancime, const char *unde,
@@ -190,19 +234,49 @@ static int intrebare_din_json(const cJSON *j, IntrebareQuiz *q, const char *unde
         q->nr_variante++;
     }
 
+    /* Răspunsurile corecte: "corecte": [0, 2] (formatul nou, permite mai multe)
+       sau "corect": 0 (formatul vechi, un singur răspuns). */
+    const cJSON *corecte = cJSON_GetObjectItemCaseSensitive(j, "corecte");
     const cJSON *corect = cJSON_GetObjectItemCaseSensitive(j, "corect");
-    if (corect == NULL) {
-        snprintf(eroare, n, "%s: lipseste \"corect\"", unde);
+    const char *camp = corecte != NULL ? "corecte" : "corect";
+    int nr_indici;
+
+    if (corecte != NULL) {
+        if (!cJSON_IsArray(corecte)) {
+            snprintf(eroare, n, "%s: \"corecte\" trebuie sa fie o lista de indici, ex. [0, 2]", unde);
+            return -1;
+        }
+        nr_indici = cJSON_GetArraySize(corecte);
+        if (nr_indici < 1 || nr_indici > nr) {
+            snprintf(eroare, n, "%s: \"corecte\" trebuie sa aiba intre 1 si %d indici", unde, nr);
+            return -1;
+        }
+    } else if (corect != NULL) {
+        nr_indici = 1;
+    } else {
+        snprintf(eroare, n, "%s: lipseste \"corecte\" (lista raspunsurilor corecte)", unde);
         return -1;
     }
-    if (intreg(corect, &q->corect) != 0) {
-        snprintf(eroare, n, "%s: \"corect\" trebuie sa fie un numar intreg", unde);
-        return -1;
-    }
-    if (q->corect < 0 || q->corect >= nr) {
-        snprintf(eroare, n, "%s: \"corect\"=%d este in afara variantelor (0..%d)",
-                 unde, q->corect, nr - 1);
-        return -1;
+
+    for (int i = 0; i < nr_indici; i++) {
+        const cJSON *v = (corecte != NULL) ? cJSON_GetArrayItem(corecte, i) : corect;
+        int idx;
+        if (intreg(v, &idx) != 0) {
+            snprintf(eroare, n, "%s: \"%s\" trebuie sa contina numere intregi", unde, camp);
+            return -1;
+        }
+        if (idx < 0 || idx >= nr) {
+            snprintf(eroare, n, "%s: \"%s\" are %d, in afara variantelor (0..%d)",
+                     unde, camp, idx, nr - 1);
+            return -1;
+        }
+        for (int k = 0; k < q->nr_corecte; k++) {
+            if (q->corecte[k] == idx) {
+                snprintf(eroare, n, "%s: indicele %d apare de doua ori in \"%s\"", unde, idx, camp);
+                return -1;
+            }
+        }
+        q->corecte[q->nr_corecte++] = idx;
     }
     return 0;
 }
@@ -216,17 +290,119 @@ static int exercitiu_din_json(const cJSON *j, Exercitiu *e, const char *unde,
     }
     const cJSON *nivel = cJSON_GetObjectItemCaseSensitive(j, "nivel");
     const char *s = cJSON_IsString(nivel) ? nivel->valuestring : NULL;
-    if (s != NULL && strcmp(s, "usor") == 0)             e->nivel = USOR;
-    else if (s != NULL && strcmp(s, "mediu") == 0)       e->nivel = MEDIU;
-    else if (s != NULL && strcmp(s, "aprofundare") == 0) e->nivel = APROFUNDARE;
+    if (s != NULL && egale_fara_majuscule(s, "usor"))             e->nivel = USOR;
+    else if (s != NULL && egale_fara_majuscule(s, "mediu"))       e->nivel = MEDIU;
+    else if (s != NULL && egale_fara_majuscule(s, "aprofundare")) e->nivel = APROFUNDARE;
     else {
-        snprintf(eroare, n, "%s: \"nivel\" trebuie sa fie \"usor\", \"mediu\" sau \"aprofundare\"", unde);
+        snprintf(eroare, n, "%s: \"nivel\" trebuie sa fie USOR, MEDIU sau APROFUNDARE", unde);
         return -1;
     }
     if ((e->enunt = text_obligatoriu(j, "enunt", unde, eroare, n)) == NULL) return -1;
-    if ((e->solutie = text_obligatoriu(j, "solutie", unde, eroare, n)) == NULL) return -1;
+    if ((e->teorie_necesara = text_optional(j, "teorie_necesara", unde, eroare, n)) == NULL) return -1;
     if ((e->indiciu = text_optional(j, "indiciu", unde, eroare, n)) == NULL) return -1;
     if ((e->sectiune_teorie = text_optional(j, "sectiune_teorie", unde, eroare, n)) == NULL) return -1;
+
+    /* Soluția: o listă de pași (formatul nou) sau un singur text (formatul vechi). */
+    const cJSON *sol = cJSON_GetObjectItemCaseSensitive(j, "solutie");
+    if (cJSON_IsString(sol)) {
+        char *pas = text_obligatoriu(j, "solutie", unde, eroare, n);
+        if (pas == NULL) return -1;
+        int r = lista_texte_adauga(&e->solutie, pas);
+        free(pas);
+        if (r != 0) { snprintf(eroare, n, "memorie insuficienta"); return -1; }
+        return 0;
+    }
+    return lista_texte(j, "solutie", 1, 1, &e->solutie, unde, eroare, n);
+}
+
+/* ---------- fișa de teorie ---------- */
+
+static int sectiune_din_json(const cJSON *j, SectiuneFisa *s, int nr_implicit,
+                             const char *unde, char *eroare, size_t n)
+{
+    if (!cJSON_IsObject(j)) {
+        snprintf(eroare, n, "%s: sectiunea trebuie sa fie un obiect { ... }", unde);
+        return -1;
+    }
+    s->nr = nr_implicit;
+    const cJSON *nr = cJSON_GetObjectItemCaseSensitive(j, "nr");
+    if (nr != NULL && intreg(nr, &s->nr) != 0) {
+        snprintf(eroare, n, "%s: \"nr\" trebuie sa fie un numar intreg", unde);
+        return -1;
+    }
+    if ((s->titlu = text_obligatoriu(j, "titlu", unde, eroare, n)) == NULL) return -1;
+    if ((s->definitie = text_obligatoriu(j, "definitie", unde, eroare, n)) == NULL) return -1;
+    if ((s->cum_recunosc = text_optional(j, "cum_recunosc", unde, eroare, n)) == NULL) return -1;
+    if (lista_texte(j, "cum_aplici", 0, 0, &s->cum_aplici, unde, eroare, n) != 0) return -1;
+    if (lista_texte(j, "greseli", 0, 0, &s->greseli, unde, eroare, n) != 0) return -1;
+
+    const cJSON *pagina = cJSON_GetObjectItemCaseSensitive(j, "pagina_curs");
+    if (pagina != NULL && (intreg(pagina, &s->pagina_curs) != 0 || s->pagina_curs < 0)) {
+        snprintf(eroare, n, "%s: \"pagina_curs\" trebuie sa fie un numar intreg >= 0", unde);
+        return -1;
+    }
+
+    /* "exemplu" poate lipsi sau fi null; altfel are "enunt" și "pasi". */
+    const cJSON *ex = cJSON_GetObjectItemCaseSensitive(j, "exemplu");
+    if (ex != NULL && !cJSON_IsNull(ex)) {
+        char unde_ex[200];
+        snprintf(unde_ex, sizeof unde_ex, "%s, exemplu", unde);
+        if (!cJSON_IsObject(ex)) {
+            snprintf(eroare, n, "%s: trebuie sa fie un obiect sau null", unde_ex);
+            return -1;
+        }
+        if ((s->exemplu_enunt = text_obligatoriu(ex, "enunt", unde_ex, eroare, n)) == NULL) return -1;
+        if (lista_texte(ex, "pasi", 1, 1, &s->exemplu_pasi, unde_ex, eroare, n) != 0) return -1;
+    }
+    return 0;
+}
+
+static int fisa_din_json(const cJSON *j, Fisa *f, const char *unde, char *eroare, size_t n)
+{
+    if (!cJSON_IsObject(j)) {
+        snprintf(eroare, n, "%s: \"fisa\" trebuie sa fie un obiect { ... }", unde);
+        return -1;
+    }
+    int greseala;
+    const cJSON *sectiuni = lista(j, "sectiuni", 1, unde, eroare, n, &greseala);
+    if (greseala) return -1;
+    int nr = cJSON_GetArraySize(sectiuni);
+    if (nr == 0) {
+        snprintf(eroare, n, "%s: fisa nu are nicio sectiune", unde);
+        return -1;
+    }
+    f->sectiuni = calloc((size_t)nr, sizeof *f->sectiuni);
+    if (f->sectiuni == NULL) { snprintf(eroare, n, "memorie insuficienta"); return -1; }
+    f->nr_sectiuni = nr;
+    for (int i = 0; i < nr; i++) {
+        char unde_s[200];
+        snprintf(unde_s, sizeof unde_s, "%s, sectiunea %d", unde, i + 1);
+        if (sectiune_din_json(cJSON_GetArrayItem(sectiuni, i), &f->sectiuni[i], i + 1,
+                              unde_s, eroare, n) != 0)
+            return -1;
+    }
+
+    const cJSON *retete = lista(j, "retete_rapide", 0, unde, eroare, n, &greseala);
+    if (greseala) return -1;
+    nr = cJSON_GetArraySize(retete);
+    if (nr > 0) {
+        f->retete = calloc((size_t)nr, sizeof *f->retete);
+        if (f->retete == NULL) { snprintf(eroare, n, "memorie insuficienta"); return -1; }
+        f->nr_retete = nr;
+    }
+    for (int i = 0; i < nr; i++) {
+        const cJSON *r = cJSON_GetArrayItem(retete, i);
+        char unde_r[200];
+        snprintf(unde_r, sizeof unde_r, "%s, reteta rapida %d", unde, i + 1);
+        if (!cJSON_IsObject(r)) {
+            snprintf(eroare, n, "%s: trebuie sa fie un obiect { ... }", unde_r);
+            return -1;
+        }
+        if ((f->retete[i].daca_mi_se_cere = text_obligatoriu(r, "daca_mi_se_cere", unde_r, eroare, n)) == NULL)
+            return -1;
+        if ((f->retete[i].fac = text_obligatoriu(r, "fac", unde_r, eroare, n)) == NULL)
+            return -1;
+    }
     return 0;
 }
 
@@ -252,6 +428,7 @@ static int lectie_din_json(const cJSON *j, Lectie *l, int nr_lectie,
     char unde_arbore[160];
     snprintf(unde_arbore, sizeof unde_arbore, "%s, arbore", unde);
     if ((l->radacina = nod_din_json(arbore, 1, unde_arbore, eroare, n)) == NULL) return -1;
+    if (lista_texte(j, "ordine_pasi", 0, 0, &l->ordine_pasi, unde, eroare, n) != 0) return -1;
 
     /* Întrebările: alocăm tot vectorul cu calloc (totul pe 0) și setăm nr
        imediat. Așa, dacă ne oprim la jumătate, lectie_elibereaza poate
@@ -294,6 +471,13 @@ static int lectie_din_json(const cJSON *j, Lectie *l, int nr_lectie,
         if (exercitiu_din_json(cJSON_GetArrayItem(exercitii, i), &l->exercitii[i],
                                unde_e, eroare, n) != 0)
             return -1;
+    }
+
+    const cJSON *fisa = cJSON_GetObjectItemCaseSensitive(j, "fisa");     /* opțională */
+    if (fisa != NULL) {
+        char unde_f[160];
+        snprintf(unde_f, sizeof unde_f, "%s, fisa", unde);
+        if (fisa_din_json(fisa, &l->fisa, unde_f, eroare, n) != 0) return -1;
     }
     return 0;
 }

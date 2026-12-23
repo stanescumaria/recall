@@ -178,13 +178,13 @@ int materie_sterge(const char *radacina, const char *nume, char *eroare, size_t 
     if (materie_existenta(cale, radacina, nume, eroare, n) != 0) return -1;
 
     /* Întâi ștergem lecțiile din dosar, apoi dosarul gol. */
-    ListaNume lectii = {0};
+    ListaTexte lectii = {0};
     if (lectii_listeaza(radacina, nume, &lectii, eroare, n) != 0) return -1;
 
     int rezultat = 0;
     for (int i = 0; i < lectii.nr && rezultat == 0; i++)
         rezultat = lectie_sterge(radacina, nume, lectii.v[i], eroare, n);
-    lista_nume_elibereaza(&lectii);
+    lista_texte_elibereaza(&lectii);
     if (rezultat != 0) return -1;
 
     if (rmdir(cale) != 0) {
@@ -196,7 +196,7 @@ int materie_sterge(const char *radacina, const char *nume, char *eroare, size_t 
 
 /* Citește intrările dintr-un dosar. `doar_dosare` = 1 pentru materii,
    0 pentru lecții (fișiere .json, cărora le tăiem extensia). */
-static int listeaza(const char *cale, int doar_dosare, ListaNume *rez,
+static int listeaza(const char *cale, int doar_dosare, ListaTexte *rez,
                     char *eroare, size_t n)
 {
     DIR *d = opendir(cale);
@@ -216,14 +216,14 @@ static int listeaza(const char *cale, int doar_dosare, ListaNume *rez,
 
         if (doar_dosare) {
             if (!este_dosar(complet)) continue;
-            if (lista_nume_adauga(rez, nume) != 0) goto fara_memorie;
+            if (lista_texte_adauga(rez, nume) != 0) goto fara_memorie;
         } else {
             if (este_dosar(complet) || !se_termina_cu(nume, EXTENSIE)) continue;
             char fara_ext[MAX_CALE];
             size_t lung = strlen(nume) - strlen(EXTENSIE);
             memcpy(fara_ext, nume, lung);
             fara_ext[lung] = '\0';
-            if (lista_nume_adauga(rez, fara_ext) != 0) goto fara_memorie;
+            if (lista_texte_adauga(rez, fara_ext) != 0) goto fara_memorie;
         }
     }
     closedir(d);
@@ -233,24 +233,24 @@ static int listeaza(const char *cale, int doar_dosare, ListaNume *rez,
 
 fara_memorie:
     closedir(d);
-    lista_nume_elibereaza(rez);
+    lista_texte_elibereaza(rez);
     snprintf(eroare, n, "memorie insuficienta");
     return -1;
 }
 
-int materii_listeaza(const char *radacina, ListaNume *rez, char *eroare, size_t n)
+int materii_listeaza(const char *radacina, ListaTexte *rez, char *eroare, size_t n)
 {
     if (rez == NULL) return -1;
-    lista_nume_elibereaza(rez);
+    lista_texte_elibereaza(rez);
     return listeaza(radacina, 1, rez, eroare, n);
 }
 
-int lectii_listeaza(const char *radacina, const char *materie, ListaNume *rez,
+int lectii_listeaza(const char *radacina, const char *materie, ListaTexte *rez,
                     char *eroare, size_t n)
 {
     char cale[MAX_CALE];
     if (rez == NULL) return -1;
-    lista_nume_elibereaza(rez);
+    lista_texte_elibereaza(rez);
     if (materie_existenta(cale, radacina, materie, eroare, n) != 0) return -1;
     return listeaza(cale, 0, rez, eroare, n);
 }

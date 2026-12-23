@@ -71,11 +71,39 @@ void intrebare_elibereaza(IntrebareQuiz *q)
 void exercitiu_elibereaza(Exercitiu *e)
 {
     if (e == NULL) return;
+    free(e->teorie_necesara);
     free(e->enunt);
     free(e->indiciu);
-    free(e->solutie);
+    lista_texte_elibereaza(&e->solutie);
     free(e->sectiune_teorie);
     memset(e, 0, sizeof *e);
+}
+
+void sectiune_fisa_elibereaza(SectiuneFisa *s)
+{
+    if (s == NULL) return;
+    free(s->titlu);
+    free(s->definitie);
+    lista_texte_elibereaza(&s->cum_aplici);
+    free(s->cum_recunosc);
+    free(s->exemplu_enunt);
+    lista_texte_elibereaza(&s->exemplu_pasi);
+    lista_texte_elibereaza(&s->greseli);
+    memset(s, 0, sizeof *s);
+}
+
+void fisa_elibereaza(Fisa *f)
+{
+    if (f == NULL) return;
+    for (int i = 0; i < f->nr_sectiuni; i++)
+        sectiune_fisa_elibereaza(&f->sectiuni[i]);
+    free(f->sectiuni);
+    for (int i = 0; i < f->nr_retete; i++) {
+        free(f->retete[i].daca_mi_se_cere);
+        free(f->retete[i].fac);
+    }
+    free(f->retete);
+    memset(f, 0, sizeof *f);
 }
 
 void lectie_elibereaza(Lectie *l)
@@ -83,12 +111,14 @@ void lectie_elibereaza(Lectie *l)
     if (l == NULL) return;
     free(l->titlu);
     nod_elibereaza(l->radacina);
+    lista_texte_elibereaza(&l->ordine_pasi);
     for (int i = 0; i < l->nr_intrebari; i++)
         intrebare_elibereaza(&l->intrebari[i]);
     free(l->intrebari);
     for (int i = 0; i < l->nr_exercitii; i++)
         exercitiu_elibereaza(&l->exercitii[i]);
     free(l->exercitii);
+    fisa_elibereaza(&l->fisa);
     memset(l, 0, sizeof *l);
 }
 
@@ -111,9 +141,9 @@ void lista_weak_spots_elibereaza(ListaWeakSpots *l)
     memset(l, 0, sizeof *l);
 }
 
-int lista_nume_adauga(ListaNume *l, const char *nume)
+int lista_texte_adauga(ListaTexte *l, const char *text)
 {
-    if (l == NULL || nume == NULL) return -1;
+    if (l == NULL || text == NULL) return -1;
 
     if (l->nr == l->cap) {
         int nou = l->cap ? l->cap * 2 : 8;
@@ -122,13 +152,13 @@ int lista_nume_adauga(ListaNume *l, const char *nume)
         l->v = tmp;
         l->cap = nou;
     }
-    char *copie = text_copiaza(nume);
+    char *copie = text_copiaza(text);
     if (copie == NULL) return -1;
     l->v[l->nr++] = copie;
     return 0;
 }
 
-void lista_nume_elibereaza(ListaNume *l)
+void lista_texte_elibereaza(ListaTexte *l)
 {
     if (l == NULL) return;
     for (int i = 0; i < l->nr; i++)

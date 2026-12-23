@@ -9,6 +9,7 @@ test_runner
 # Secrete: nu ajung niciodată în Git
 .env
 .env.*
+!.env.example
 
 # Fișiere create automat de macOS și de editor
 .DS_Store
@@ -20,3 +21,6 @@ web/date.json
 
 # Dosarul temporar creat de teste
 tests/tmp_date/
+
+# Ultimul răspuns AI care nu a trecut verificarea (pentru depanare)
+date/ultimul_raspuns_ai.*

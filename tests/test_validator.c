@@ -47,10 +47,22 @@ static void test_fisier_demo(void)
         VERIFICA(strcmp(l->titlu, "Pointeri în C") == 0);       /* diacritice */
         VERIFICA(l->radacina != NULL && l->radacina->nr_copii == 2);
         VERIFICA(l->nr_intrebari == 2);
-        VERIFICA(l->nr_exercitii == 0);
+        VERIFICA(l->nr_exercitii == 1);
+        VERIFICA(l->ordine_pasi.nr == 2);
+        VERIFICA(l->fisa.nr_sectiuni == 1 && l->fisa.nr_retete == 1);
+        if (l->nr_exercitii == 1) {
+            VERIFICA(l->exercitii[0].nivel == USOR);
+            VERIFICA(l->exercitii[0].solutie.nr == 3);
+        }
+        if (l->fisa.nr_sectiuni == 1) {
+            VERIFICA(l->fisa.sectiuni[0].cum_aplici.nr == 3);
+            VERIFICA(l->fisa.sectiuni[0].exemplu_enunt != NULL);
+        }
         if (l->nr_intrebari == 2) {
             VERIFICA(l->intrebari[0].nr_variante == 4);
-            VERIFICA(l->intrebari[0].corect == 1);
+            VERIFICA(l->intrebari[0].nr_corecte == 1 && l->intrebari[0].corecte[0] == 1);
+            VERIFICA(l->intrebari[1].nr_corecte == 2);        /* răspunsuri multiple */
+            VERIFICA(l->intrebari[1].corecte[0] == 0 && l->intrebari[1].corecte[1] == 2);
             VERIFICA(strcmp(l->intrebari[1].sectiune_teorie, "Declarare și inițializare") == 0);
         }
     }
@@ -105,6 +117,15 @@ static void test_intrebari(void)
     VERIFICA(verifica("{\"id\":\"q\",\"variante\":[\"a\",\"b\"],\"corect\":0,\"explicatie\":\"e\"}", "") == -1);
     VERIFICA(verifica("{\"id\":7,\"intrebare\":\"?\",\"variante\":[\"a\",\"b\"],\"corect\":0,\"explicatie\":\"e\"}", "") == -1);
 
+    /* răspunsuri multiple: "corecte": [...] */
+    VERIFICA(verifica("{\"id\":\"q\",\"intrebare\":\"?\",\"variante\":[\"a\",\"b\",\"c\"],\"corecte\":[0,2],\"explicatie\":\"e\"}", "") == 0);
+    VERIFICA(verifica("{\"id\":\"q\",\"intrebare\":\"?\",\"variante\":[\"a\",\"b\"],\"corecte\":[],\"explicatie\":\"e\"}", "") == -1);
+    VERIFICA(verifica("{\"id\":\"q\",\"intrebare\":\"?\",\"variante\":[\"a\",\"b\"],\"corecte\":[1,1],\"explicatie\":\"e\"}", "") == -1);
+    VERIFICA(strstr(eroare, "de doua ori") != NULL);
+    VERIFICA(verifica("{\"id\":\"q\",\"intrebare\":\"?\",\"variante\":[\"a\",\"b\"],\"corecte\":[2],\"explicatie\":\"e\"}", "") == -1);
+    VERIFICA(verifica("{\"id\":\"q\",\"intrebare\":\"?\",\"variante\":[\"a\",\"b\"],\"corecte\":1,\"explicatie\":\"e\"}", "") == -1);
+    VERIFICA(verifica("{\"id\":\"q\",\"intrebare\":\"?\",\"variante\":[\"a\",\"b\"],\"corecte\":[\"0\"],\"explicatie\":\"e\"}", "") == -1);
+
     /* același id de două ori */
     VERIFICA(verifica(Q_BUNA "," Q_BUNA, "") == -1);
     VERIFICA(strstr(eroare, "se repeta") != NULL);
@@ -134,6 +155,12 @@ static void test_exercitii_si_arbore(void)
     VERIFICA(verifica("", "{\"nivel\":\"greu\",\"enunt\":\"E\",\"solutie\":\"S\"}") == -1);
     VERIFICA(strstr(eroare, "nivel") != NULL);
     VERIFICA(verifica("", "{\"nivel\":\"usor\",\"solutie\":\"S\"}") == -1);       /* fără enunț */
+    /* formatul nou: nivel cu majuscule, soluția ca listă de pași */
+    VERIFICA(verifica("", "{\"nivel\":\"APROFUNDARE\",\"teorie_necesara\":\"T\",\"enunt\":\"E\","
+                          "\"indiciu\":\"I\",\"solutie\":[\"pas 1\",\"pas 2\"]}") == 0);
+    VERIFICA(verifica("", "{\"nivel\":\"USOR\",\"enunt\":\"E\",\"solutie\":[]}") == -1);
+    VERIFICA(verifica("", "{\"nivel\":\"USOR\",\"enunt\":\"E\",\"solutie\":[\"ok\",\"\"]}") == -1);
+    VERIFICA(verifica("", "{\"nivel\":\"USOR\",\"enunt\":\"E\"}") == -1);       /* fără soluție */
 
     Materie m = {0};
     /* arbore lipsă */
@@ -162,6 +189,40 @@ static void test_exercitii_si_arbore(void)
     VERIFICA(m.nume == NULL);
 }
 
+static void test_fisa_si_ordine(void)
+{
+    Materie m = {0};
+    const char *inceput = "{\"materie\":\"X\",\"lectii\":[{\"titlu\":\"L\",\"intrebari\":[],"
+                          "\"arbore\":{\"titlu\":\"R\"},";
+    char text[1024];
+
+    snprintf(text, sizeof text, "%s\"ordine_pasi\":[\"a\",\"b\"],\"fisa\":{\"sectiuni\":[{\"titlu\":\"S\","
+             "\"definitie\":\"D\",\"cum_aplici\":[\"p\"],\"exemplu\":null}]}}]}", inceput);
+    VERIFICA(materie_din_json(text, &m, eroare, sizeof eroare) == 0);   /* exemplu: null e permis */
+    VERIFICA(m.nr_lectii == 1 && m.lectii[0].fisa.sectiuni[0].exemplu_enunt == NULL);
+    VERIFICA(m.nr_lectii == 1 && m.lectii[0].fisa.sectiuni[0].nr == 1); /* nr implicit */
+    materie_elibereaza(&m);
+
+    snprintf(text, sizeof text, "%s\"fisa\":{\"sectiuni\":[{\"titlu\":\"S\"}]}}]}", inceput);
+    VERIFICA(materie_din_json(text, &m, eroare, sizeof eroare) == -1);  /* fără definiție */
+    VERIFICA(strstr(eroare, "sectiunea 1") != NULL && strstr(eroare, "definitie") != NULL);
+
+    snprintf(text, sizeof text, "%s\"fisa\":{\"sectiuni\":[]}}]}", inceput);
+    VERIFICA(materie_din_json(text, &m, eroare, sizeof eroare) == -1);
+
+    snprintf(text, sizeof text, "%s\"fisa\":{\"sectiuni\":[{\"titlu\":\"S\",\"definitie\":\"D\","
+             "\"exemplu\":{\"enunt\":\"E\"}}]}}]}", inceput);
+    VERIFICA(materie_din_json(text, &m, eroare, sizeof eroare) == -1);  /* exemplu fără pași */
+
+    snprintf(text, sizeof text, "%s\"fisa\":{\"sectiuni\":[{\"titlu\":\"S\",\"definitie\":\"D\"}],"
+             "\"retete_rapide\":[{\"daca_mi_se_cere\":\"X\"}]}}]}", inceput);
+    VERIFICA(materie_din_json(text, &m, eroare, sizeof eroare) == -1);  /* rețetă fără „fac” */
+
+    snprintf(text, sizeof text, "%s\"ordine_pasi\":[\"a\",3]}]}", inceput);
+    VERIFICA(materie_din_json(text, &m, eroare, sizeof eroare) == -1);
+    VERIFICA(m.nume == NULL);
+}
+
 void teste_validator(void)
 {
     test_fisier_demo();
@@ -169,4 +230,5 @@ void teste_validator(void)
     test_intrebari();
     test_text_prea_lung();
     test_exercitii_si_arbore();
+    test_fisa_si_ordine();
 }

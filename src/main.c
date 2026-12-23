@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include "ai_import.h"
 #include "json_validator.h"
 #include "models.h"
 #include "storage.h"
@@ -27,7 +28,7 @@ static int confirma(const char *intrebare)
     return r[0] == 'd' || r[0] == 'D';
 }
 
-static void afiseaza_lista(const ListaNume *l, const char *daca_e_goala)
+static void afiseaza_lista(const ListaTexte *l, const char *daca_e_goala)
 {
     if (l->nr == 0) {
         printf("  %s\n", daca_e_goala);
@@ -67,8 +68,15 @@ static void afiseaza_rezumat(const Materie *m)
         const Lectie *l = &m->lectii[i];
         printf("  Lectia %d: %s\n", i + 1, l->titlu);
         printf("    noduri in arbore: %d\n", numara_noduri(l->radacina));
-        printf("    intrebari quiz:   %d\n", l->nr_intrebari);
+        int multiple = 0;
+        for (int k = 0; k < l->nr_intrebari; k++)
+            if (l->intrebari[k].nr_corecte > 1) multiple++;
+        printf("    pasi de ordine:   %d\n", l->ordine_pasi.nr);
+        printf("    intrebari quiz:   %d (din care %d cu mai multe raspunsuri)\n",
+               l->nr_intrebari, multiple);
         printf("    exercitii:        %d\n", l->nr_exercitii);
+        printf("    fisa de teorie:   %d sectiuni, %d retete rapide\n",
+               l->fisa.nr_sectiuni, l->fisa.nr_retete);
     }
 }
 
@@ -84,16 +92,17 @@ static void afiseaza_meniu(void)
            "7. Redenumeste o lectie\n"
            "8. Sterge o lectie\n"
            "9. Verifica un fisier .json\n"
+           "10. Importa automat cu AI (din notite .txt)\n"
            "0. Iesire\n");
 }
 
 int main(void)
 {
     const char *rad = DOSAR_MATERII;
-    char eroare[256];
+    char eroare[512];
     char optiune[16], a[MAX_LINIE], b[MAX_LINIE], c[MAX_LINIE];
 
-    printf("Recall v0.3 - recapitulare cu Weak Spots\n");
+    printf("Recall v0.4 - recapitulare cu Weak Spots\n");
     if (storage_pregateste(rad, eroare, sizeof eroare) != 0) {
         printf("Eroare: %s\n", eroare);
         return 1;
@@ -104,36 +113,40 @@ int main(void)
         if (citeste_linie("Alege: ", optiune, sizeof optiune) != 0) break;
 
         int r = 0;          /* rezultatul operației: 0 = ok, -1 = eroare */
-        ListaNume lista = {0};
+        ListaTexte lista = {0};
 
-        switch (optiune[0]) {
-        case '1':
+        char *capat;
+        long alegere = strtol(optiune, &capat, 10);
+        if (capat == optiune || *capat != '\0') alegere = -1;   /* nu e un număr */
+
+        switch (alegere) {
+        case 1:
             r = materii_listeaza(rad, &lista, eroare, sizeof eroare);
             if (r == 0) afiseaza_lista(&lista, "(nicio materie inca)");
             break;
-        case '2':
+        case 2:
             if (citeste_linie("Numele materiei: ", a, sizeof a) != 0) break;
             r = materie_creeaza(rad, a, eroare, sizeof eroare);
             if (r == 0) printf("Materia \"%s\" a fost creata.\n", a);
             break;
-        case '3':
+        case 3:
             if (citeste_linie("Materia de redenumit: ", a, sizeof a) != 0) break;
             if (citeste_linie("Numele nou: ", b, sizeof b) != 0) break;
             r = materie_redenumeste(rad, a, b, eroare, sizeof eroare);
             if (r == 0) printf("Gata.\n");
             break;
-        case '4':
+        case 4:
             if (citeste_linie("Materia de sters: ", a, sizeof a) != 0) break;
             if (!confirma("Sigur stergi materia si toate lectiile ei?")) break;
             r = materie_sterge(rad, a, eroare, sizeof eroare);
             if (r == 0) printf("Materia \"%s\" a fost stearsa.\n", a);
             break;
-        case '5':
+        case 5:
             if (citeste_linie("Materia: ", a, sizeof a) != 0) break;
             r = lectii_listeaza(rad, a, &lista, eroare, sizeof eroare);
             if (r == 0) afiseaza_lista(&lista, "(nicio lectie inca)");
             break;
-        case '6':
+        case 6:
             if (citeste_linie("Materia: ", a, sizeof a) != 0) break;
             if (citeste_linie("Numele lectiei: ", b, sizeof b) != 0) break;
             if (citeste_linie("Calea fisierului .json (ex. date/demo_lectie.json): ",
@@ -152,21 +165,21 @@ int main(void)
                 materie_elibereaza(&m);
             }
             break;
-        case '7':
+        case 7:
             if (citeste_linie("Materia: ", a, sizeof a) != 0) break;
             if (citeste_linie("Lectia de redenumit: ", b, sizeof b) != 0) break;
             if (citeste_linie("Numele nou: ", c, sizeof c) != 0) break;
             r = lectie_redenumeste(rad, a, b, c, eroare, sizeof eroare);
             if (r == 0) printf("Gata.\n");
             break;
-        case '8':
+        case 8:
             if (citeste_linie("Materia: ", a, sizeof a) != 0) break;
             if (citeste_linie("Lectia de sters: ", b, sizeof b) != 0) break;
             if (!confirma("Sigur stergi lectia?")) break;
             r = lectie_sterge(rad, a, b, eroare, sizeof eroare);
             if (r == 0) printf("Lectia \"%s\" a fost stearsa.\n", b);
             break;
-        case '9':
+        case 9:
             if (citeste_linie("Calea fisierului .json: ", c, sizeof c) != 0) break;
             {
                 Materie m = {0};
@@ -180,7 +193,14 @@ int main(void)
                 materie_elibereaza(&m);
             }
             break;
-        case '0':
+        case 10:
+            if (citeste_linie("Materia: ", a, sizeof a) != 0) break;
+            if (citeste_linie("Numele lectiei noi: ", b, sizeof b) != 0) break;
+            if (citeste_linie("Calea notitelor (.txt): ", c, sizeof c) != 0) break;
+            r = ai_importa_lectie(AI_CALE_ENV, rad, a, b, c, eroare, sizeof eroare);
+            if (r == 0) printf("Lectia \"%s\" a fost creata de AI, verificata si salvata.\n", b);
+            break;
+        case 0:
             printf("La revedere!\n");
             return 0;
         default:
@@ -188,7 +208,7 @@ int main(void)
         }
 
         if (r != 0) printf("Eroare: %s\n", eroare);
-        lista_nume_elibereaza(&lista);
+        lista_texte_elibereaza(&lista);
     }
     return 0;
 }

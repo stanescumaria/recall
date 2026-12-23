@@ -10,17 +10,19 @@ LIB_SRC = $(filter-out src/main.c,$(SRC))
 TESTS   = $(wildcard tests/*.c)
 # biblioteca externă cJSON (sursa oficială, v1.7.19)
 CJSON   = external/cJSON/cJSON.c
+# biblioteci de sistem: matematică și libcurl (pentru importul cu AI)
+LDLIBS  = -lm -lcurl
 
 all: recall
 
 recall: $(SRC) $(HDR) $(CJSON)
-	$(CC) $(CFLAGS) -o $@ $(SRC) $(CJSON) -lm
+	$(CC) $(CFLAGS) -o $@ $(SRC) $(CJSON) $(LDLIBS)
 
 run: recall
 	./recall
 
 test: $(LIB_SRC) $(TESTS) $(CJSON)
-	$(CC) $(CFLAGS) -o test_runner $(LIB_SRC) $(CJSON) $(TESTS) -lm
+	$(CC) $(CFLAGS) -o test_runner $(LIB_SRC) $(CJSON) $(TESTS) $(LDLIBS)
 	./test_runner
 
 # Testele cu AddressSanitizer + UBSan: prind depășiri de buffer și pointeri greșiți.

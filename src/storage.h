@@ -30,8 +30,8 @@ int materie_redenumeste(const char *radacina, const char *vechi, const char *nou
 /* Șterge materia împreună cu lecțiile din ea. */
 int materie_sterge(const char *radacina, const char *nume, char *eroare, size_t n);
 /* Pune numele materiilor, în ordine alfabetică, în `rez` (golită la început).
-   Apelantul eliberează lista cu lista_nume_elibereaza. */
-int materii_listeaza(const char *radacina, ListaNume *rez, char *eroare, size_t n);
+   Apelantul eliberează lista cu lista_texte_elibereaza. */
+int materii_listeaza(const char *radacina, ListaTexte *rez, char *eroare, size_t n);
 
 /* Lecții (fiecare e un fișier <nume>.json în dosarul materiei). */
 int lectie_salveaza(const char *radacina, const char *materie, const char *lectie,
@@ -44,7 +44,7 @@ int lectie_redenumeste(const char *radacina, const char *materie,
 int lectie_sterge(const char *radacina, const char *materie, const char *lectie,
                   char *eroare, size_t n);
 /* Numele lecțiilor (fără „.json”), în ordine alfabetică. */
-int lectii_listeaza(const char *radacina, const char *materie, ListaNume *rez,
+int lectii_listeaza(const char *radacina, const char *materie, ListaTexte *rez,
                     char *eroare, size_t n);
 /* Conținutul unei lecții, ca text alocat. NULL la eroare. Apelantul dă free. */
 char *lectie_citeste(const char *radacina, const char *materie, const char *lectie,
