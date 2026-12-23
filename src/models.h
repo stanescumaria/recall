@@ -77,6 +77,9 @@ typedef struct {
 } Fisa;
 
 typedef struct {
+    char  *materie;                  /* fiecare lecție are un „q01”, deci id-ul   */
+    char  *lectie;                   /* singur nu ajunge: ținem minte și de unde e */
+    int    nr_lectie;                /* a câta lecție din fișier (de obicei 0)    */
     char  *id_intrebare;
     int    nr_greseli;
     int    corecte_consecutive;
@@ -129,6 +132,7 @@ void sectiune_fisa_elibereaza(SectiuneFisa *s);
 void fisa_elibereaza(Fisa *f);
 void lectie_elibereaza(Lectie *l);
 void materie_elibereaza(Materie *m);
+void weak_spot_elibereaza(WeakSpot *w);
 void lista_weak_spots_elibereaza(ListaWeakSpots *l);
 void lista_texte_elibereaza(ListaTexte *l);
 

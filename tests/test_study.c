@@ -149,6 +149,7 @@ static void test_quiz(const Lectie *l)
     s = ruleaza(l, 0, "z\nb\na\n", &rez);
     VERIFICA(rez.corecte == 1 && rez.raspunse == 2);
     VERIFICA(rez.greseli.nr == 1 && strcmp(rez.greseli.v[0], "q02") == 0);
+    VERIFICA(rez.stiute.nr == 1 && strcmp(rez.stiute.v[0], "q01") == 0);
     VERIFICA(s != NULL && strstr(s, "Scrie litere intre a si d") != NULL);
     VERIFICA(s != NULL && strstr(s, "De recitit:\n  - Care afirmații") != NULL);
     VERIFICA(s != NULL && strstr(s, "Teorie: Declarare și inițializare - int *p") != NULL);

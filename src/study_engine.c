@@ -1,10 +1,24 @@
 /* src/study_engine.c — desenul arborelui și quiz-ul interactiv din terminal. */
 #include <stdlib.h>
 #include <string.h>
+#include "json_validator.h"
+#include "storage.h"
 #include "study_engine.h"
 
 #define MAX_PREFIX  256
 #define MAX_RASPUNS 64
+
+/* ---------- lecție ---------- */
+
+int lectie_incarca(const char *radacina, const char *materie, const char *lectie,
+                   Materie *m, char *eroare, size_t n)
+{
+    char *text = lectie_citeste(radacina, materie, lectie, eroare, n);
+    if (text == NULL) return -1;
+    int r = materie_din_json(text, m, eroare, n);
+    free(text);
+    return r;
+}
 
 /* ---------- arbore ---------- */
 
@@ -117,6 +131,7 @@ void amesteca(int v[], int n)
 void rezultat_quiz_elibereaza(RezultatQuiz *r)
 {
     if (r == NULL) return;
+    lista_texte_elibereaza(&r->stiute);
     lista_texte_elibereaza(&r->greseli);
     memset(r, 0, sizeof *r);
 }
@@ -134,11 +149,13 @@ static int citeste_linie(FILE *in, char *buf, size_t n)
     return 0;
 }
 
-/* Pune o întrebare. `ordine[k]` = ce variantă apare la litera k.
-   Întoarce 1 = corect, 0 = greșit, -1 = utilizatorul s-a oprit. */
-static int pune_intrebarea(const Lectie *l, const IntrebareQuiz *q,
-                           const int ordine[], FILE *in, FILE *out)
+int quiz_intreaba(const Lectie *l, const IntrebareQuiz *q, int amestecat,
+                  FILE *in, FILE *out)
 {
+    int ordine[MAX_VARIANTE];            /* ordine[k] = ce variantă apare la litera k */
+    for (int k = 0; k < q->nr_variante; k++) ordine[k] = k;
+    if (amestecat) amesteca(ordine, q->nr_variante);
+
     fprintf(out, "%s\n", q->intrebare);
     if (q->nr_corecte > 1) fprintf(out, "(alege toate variantele corecte, ex. a,c)\n");
     for (int k = 0; k < q->nr_variante; k++)
@@ -205,17 +222,12 @@ int quiz_ruleaza(const Lectie *l, int amestecat, FILE *in, FILE *out, RezultatQu
 
     for (int i = 0; i < l->nr_intrebari; i++) {
         const IntrebareQuiz *q = &l->intrebari[ordine[i]];
-        int variante[MAX_VARIANTE];
-        for (int k = 0; k < q->nr_variante; k++) variante[k] = k;
-        if (amestecat) amesteca(variante, q->nr_variante);
-
         fprintf(out, "\n[%d/%d] ", i + 1, l->nr_intrebari);
-        int r = pune_intrebarea(l, q, variante, in, out);
+        int r = quiz_intreaba(l, q, amestecat, in, out);
         if (r < 0) break;
         rez->raspunse++;
-        if (r == 1) {
-            rez->corecte++;
-        } else if (lista_texte_adauga(&rez->greseli, q->id) != 0) {
+        rez->corecte += r;
+        if (lista_texte_adauga(r ? &rez->stiute : &rez->greseli, q->id) != 0) {
             free(ordine);
             rezultat_quiz_elibereaza(rez);
             return -1;

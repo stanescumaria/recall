@@ -10,6 +10,13 @@
 #include <stdio.h>
 #include "models.h"
 
+/* ---- Lecție ---- */
+
+/* Citește de pe disc o lecție salvată și o verifică. 0 = succes (apelantul
+   eliberează `m` cu materie_elibereaza), -1 = eroare, cu mesajul în `eroare`. */
+int lectie_incarca(const char *radacina, const char *materie, const char *lectie,
+                   Materie *m, char *eroare, size_t n);
+
 /* ---- Arbore ---- */
 
 /* Desenează arborele cu linii (├── └──). Acceptă NULL (nu afișează nimic). */
@@ -38,10 +45,16 @@ void amesteca(int v[], int n);
 typedef struct {
     int        corecte;
     int        raspunse;     /* câte întrebări au primit răspuns */
-    ListaTexte greseli;      /* id-urile întrebărilor greșite (pentru Weak Spots, #5) */
+    ListaTexte stiute;       /* id-urile întrebărilor la care ai răspuns corect */
+    ListaTexte greseli;      /* id-urile întrebărilor greșite */
 } RezultatQuiz;
 
 void rezultat_quiz_elibereaza(RezultatQuiz *r);
+
+/* Pune o singură întrebare și arată explicația. `amestecat` = 1 schimbă ordinea
+   variantelor. 1 = corect, 0 = greșit, -1 = te-ai oprit (q sau sfârșit). */
+int quiz_intreaba(const Lectie *l, const IntrebareQuiz *q, int amestecat,
+                  FILE *in, FILE *out);
 
 /* Rulează quiz-ul lecției. `amestecat` = 1 schimbă ordinea întrebărilor și a
    variantelor. Se oprește mai devreme dacă tastezi „q” sau se termină intrarea.

@@ -8,6 +8,7 @@
 #include "models.h"
 #include "storage.h"
 #include "study_engine.h"
+#include "weak_spots.h"
 
 #define MAX_LINIE 1024
 
@@ -82,17 +83,6 @@ static void afiseaza_rezumat(const Materie *m)
     }
 }
 
-/* Citește o lecție salvată în `m` (o eliberezi tu cu materie_elibereaza). */
-static int incarca_lectie(const char *rad, const char *materie, const char *lectie,
-                          Materie *m, char *eroare, size_t n)
-{
-    char *text = lectie_citeste(rad, materie, lectie, eroare, n);
-    if (text == NULL) return -1;
-    int r = materie_din_json(text, m, eroare, n);
-    free(text);
-    return r;
-}
-
 /* Un fișier are de obicei o singură lecție, dar formatul permite mai multe. */
 static void arata_arborele(const Materie *m)
 {
@@ -102,7 +92,25 @@ static void arata_arborele(const Materie *m)
     }
 }
 
-static int fa_quiz(const Materie *m, char *eroare, size_t n)
+/* Trece în Weak Spots răspunsurile de la lecția cu numărul `nr`. */
+static int noteaza_raspunsuri(ListaWeakSpots *ws, const char *materie, const char *lectie,
+                              int nr, const RezultatQuiz *rez)
+{
+    time_t acum = time(NULL);
+    for (int i = 0; i < rez->stiute.nr; i++)
+        if (weak_spots_inregistreaza(ws, materie, lectie, nr, rez->stiute.v[i], 1, acum) != 0)
+            return -1;
+    for (int i = 0; i < rez->greseli.nr; i++)
+        if (weak_spots_inregistreaza(ws, materie, lectie, nr, rez->greseli.v[i], 0, acum) != 0)
+            return -1;
+    if (rez->greseli.nr > 0)
+        printf("Intrebari trecute in Weak Spots: %d. Revin maine (optiunea 14).\n",
+               rez->greseli.nr);
+    return 0;
+}
+
+static int fa_quiz(const Materie *m, const char *materie, const char *lectie,
+                   ListaWeakSpots *ws, char *eroare, size_t n)
 {
     for (int i = 0; i < m->nr_lectii; i++) {
         RezultatQuiz rez;
@@ -111,9 +119,59 @@ static int fa_quiz(const Materie *m, char *eroare, size_t n)
             snprintf(eroare, n, "memorie insuficienta");
             return -1;
         }
-        rezultat_quiz_elibereaza(&rez);     /* la #5, greșelile merg în Weak Spots */
+        int r = noteaza_raspunsuri(ws, materie, lectie, i, &rez);
+        rezultat_quiz_elibereaza(&rez);
+        if (r != 0) {
+            snprintf(eroare, n, "memorie insuficienta");
+            return -1;
+        }
     }
-    return 0;
+    return weak_spots_salveaza(ws, FISIER_WEAK_SPOTS, eroare, n);
+}
+
+/* O lecție ștearsă sau înlocuită nu mai are aceleași întrebări: uităm greșelile
+   ei vechi. `lectie` = NULL înseamnă toată materia. */
+static int uita_greselile(ListaWeakSpots *ws, const char *materie, const char *lectie,
+                          char *eroare, size_t n)
+{
+    int scoase = weak_spots_sterge(ws, materie, lectie);
+    if (scoase == 0) return 0;
+    printf("Am scos din Weak Spots greselile ei vechi (%d).\n", scoase);
+    return weak_spots_salveaza(ws, FISIER_WEAK_SPOTS, eroare, n);
+}
+
+static int muta_greselile(ListaWeakSpots *ws, const char *materie, const char *lectie,
+                          const char *nou, char *eroare, size_t n)
+{
+    if (weak_spots_redenumeste(ws, materie, lectie, nou) != 0) {
+        snprintf(eroare, n, "memorie insuficienta");
+        return -1;
+    }
+    return weak_spots_salveaza(ws, FISIER_WEAK_SPOTS, eroare, n);
+}
+
+/* Întâi ce are termen azi. Dacă nu e nimic, poți exersa oricum. */
+static int repeta_greselile(ListaWeakSpots *ws, const char *rad, char *eroare, size_t n)
+{
+    time_t acum = time(NULL);
+    int toate = 0;
+    if (weak_spots_cate_de_repetat(ws, acum) == 0) {
+        int raman = weak_spots_cate_nestapanite(ws);
+        if (raman == 0) {
+            printf("Nu ai greseli de repetat.\n");
+            return 0;
+        }
+        printf("Nimic programat pentru azi. Ai %d care revin in zilele urmatoare "
+               "(vezi datele cu 13).\n", raman);
+        if (!confirma("Vrei sa le exersezi oricum acum?")) return 0;
+        toate = 1;
+    }
+    if (weak_spots_repeta(ws, rad, toate, 1, acum, stdin, stdout) != 0) {
+        snprintf(eroare, n, "memorie insuficienta");
+        return -1;
+    }
+    if (toate) printf("Raspunsurile corecte de acum nu se numara: le verificam la data lor.\n");
+    return weak_spots_salveaza(ws, FISIER_WEAK_SPOTS, eroare, n);
 }
 
 static void afiseaza_meniu(void)
@@ -131,6 +189,8 @@ static void afiseaza_meniu(void)
            "10. Importa automat cu AI (din notite .txt)\n"
            "11. Arata arborele unei lectii\n"
            "12. Fa quiz-ul unei lectii\n"
+           "13. Vezi Weak Spots (greselile tale)\n"
+           "14. Repeta greselile\n"
            "0. Iesire\n");
 }
 
@@ -141,11 +201,22 @@ int main(void)
     char optiune[16], a[MAX_LINIE], b[MAX_LINIE], c[MAX_LINIE];
 
     srand((unsigned)time(NULL));     /* altă ordine la quiz la fiecare pornire */
-    printf("Recall v0.5 - recapitulare cu Weak Spots\n");
+    printf("Recall v0.6 - recapitulare cu Weak Spots\n");
     if (storage_pregateste(rad, eroare, sizeof eroare) != 0) {
         printf("Eroare: %s\n", eroare);
         return 1;
     }
+
+    ListaWeakSpots ws;
+    if (weak_spots_citeste(&ws, FISIER_WEAK_SPOTS, eroare, sizeof eroare) != 0) {
+        /* Nu continuăm: prima salvare ar scrie peste greșelile tale. */
+        printf("Eroare: %s\nRepara fisierul sau muta-l in alta parte, apoi porneste din nou.\n",
+               eroare);
+        return 1;
+    }
+    int de_repetat = weak_spots_cate_de_repetat(&ws, time(NULL));
+    if (de_repetat > 0)
+        printf("Intrebari de repetat azi: %d (optiunea 14).\n", de_repetat);
 
     for (;;) {
         afiseaza_meniu();
@@ -172,6 +243,7 @@ int main(void)
             if (citeste_linie("Materia de redenumit: ", a, sizeof a) != 0) break;
             if (citeste_linie("Numele nou: ", b, sizeof b) != 0) break;
             r = materie_redenumeste(rad, a, b, eroare, sizeof eroare);
+            if (r == 0) r = muta_greselile(&ws, a, NULL, b, eroare, sizeof eroare);
             if (r == 0) printf("Gata.\n");
             break;
         case 4:
@@ -179,6 +251,7 @@ int main(void)
             if (!confirma("Sigur stergi materia si toate lectiile ei?")) break;
             r = materie_sterge(rad, a, eroare, sizeof eroare);
             if (r == 0) printf("Materia \"%s\" a fost stearsa.\n", a);
+            if (r == 0) r = uita_greselile(&ws, a, NULL, eroare, sizeof eroare);
             break;
         case 5:
             if (citeste_linie("Materia: ", a, sizeof a) != 0) break;
@@ -200,6 +273,7 @@ int main(void)
                 }
                 r = lectie_salveaza(rad, a, b, text, eroare, sizeof eroare);
                 if (r == 0) printf("Lectia \"%s\" a fost verificata si importata.\n", b);
+                if (r == 0) r = uita_greselile(&ws, a, b, eroare, sizeof eroare);
                 free(text);
                 materie_elibereaza(&m);
             }
@@ -209,6 +283,7 @@ int main(void)
             if (citeste_linie("Lectia de redenumit: ", b, sizeof b) != 0) break;
             if (citeste_linie("Numele nou: ", c, sizeof c) != 0) break;
             r = lectie_redenumeste(rad, a, b, c, eroare, sizeof eroare);
+            if (r == 0) r = muta_greselile(&ws, a, b, c, eroare, sizeof eroare);
             if (r == 0) printf("Gata.\n");
             break;
         case 8:
@@ -217,6 +292,7 @@ int main(void)
             if (!confirma("Sigur stergi lectia?")) break;
             r = lectie_sterge(rad, a, b, eroare, sizeof eroare);
             if (r == 0) printf("Lectia \"%s\" a fost stearsa.\n", b);
+            if (r == 0) r = uita_greselile(&ws, a, b, eroare, sizeof eroare);
             break;
         case 9:
             if (citeste_linie("Calea fisierului .json: ", c, sizeof c) != 0) break;
@@ -238,6 +314,7 @@ int main(void)
             if (citeste_linie("Calea notitelor (.txt): ", c, sizeof c) != 0) break;
             r = ai_importa_lectie(AI_CALE_ENV, rad, a, b, c, eroare, sizeof eroare);
             if (r == 0) printf("Lectia \"%s\" a fost creata de AI, verificata si salvata.\n", b);
+            if (r == 0) r = uita_greselile(&ws, a, b, eroare, sizeof eroare);
             break;
         case 11:
         case 12:
@@ -249,14 +326,22 @@ int main(void)
             if (citeste_linie("Lectia: ", b, sizeof b) != 0) break;
             {
                 Materie m = {0};
-                r = incarca_lectie(rad, a, b, &m, eroare, sizeof eroare);
+                r = lectie_incarca(rad, a, b, &m, eroare, sizeof eroare);
                 if (r == 0 && alegere == 11) arata_arborele(&m);
-                if (r == 0 && alegere == 12) r = fa_quiz(&m, eroare, sizeof eroare);
+                if (r == 0 && alegere == 12)
+                    r = fa_quiz(&m, a, b, &ws, eroare, sizeof eroare);
                 materie_elibereaza(&m);
             }
             break;
+        case 13:
+            weak_spots_afiseaza(&ws, rad, time(NULL), stdout);
+            break;
+        case 14:
+            r = repeta_greselile(&ws, rad, eroare, sizeof eroare);
+            break;
         case 0:
             printf("La revedere!\n");
+            lista_weak_spots_elibereaza(&ws);
             return 0;
         default:
             printf("Optiune necunoscuta.\n");
@@ -264,6 +349,11 @@ int main(void)
 
         if (r != 0) printf("Eroare: %s\n", eroare);
         lista_texte_elibereaza(&lista);
+
+        /* Fără pauză, meniul ar acoperi imediat rezultatul comenzii. */
+        if (citeste_linie("\nApasa Enter ca sa revii la meniu... ", optiune,
+                          sizeof optiune) != 0) break;
     }
+    lista_weak_spots_elibereaza(&ws);
     return 0;
 }

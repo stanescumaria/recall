@@ -132,11 +132,20 @@ void materie_elibereaza(Materie *m)
     memset(m, 0, sizeof *m);
 }
 
+void weak_spot_elibereaza(WeakSpot *w)
+{
+    if (w == NULL) return;
+    free(w->materie);
+    free(w->lectie);
+    free(w->id_intrebare);
+    memset(w, 0, sizeof *w);
+}
+
 void lista_weak_spots_elibereaza(ListaWeakSpots *l)
 {
     if (l == NULL) return;
     for (int i = 0; i < l->nr; i++)
-        free(l->v[i].id_intrebare);
+        weak_spot_elibereaza(&l->v[i]);
     free(l->v);
     memset(l, 0, sizeof *l);
 }

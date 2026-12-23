@@ -140,6 +140,8 @@ static void test_liste(void)
     VERIFICA(ws.v != NULL);
     if (ws.v != NULL) {
         ws.cap = 2;
+        ws.v[0].materie = text_copiaza("PCLP");
+        ws.v[0].lectie = text_copiaza("Pointeri");
         ws.v[0].id_intrebare = text_copiaza("q1");
         ws.nr = 1;
     }

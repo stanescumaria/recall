@@ -22,5 +22,6 @@ void teste_storage(void);
 void teste_validator(void);
 void teste_ai(void);
 void teste_study(void);
+void teste_weak(void);
 
 #endif

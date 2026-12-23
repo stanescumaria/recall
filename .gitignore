@@ -22,5 +22,10 @@ web/date.json
 # Dosarul temporar creat de teste
 tests/tmp_date/
 
+# Datele mele: lecțiile importate și greșelile rămân doar la mine
+date/materii/
+date/weak_spots.json
+date/weak_spots.json.tmp
+
 # Ultimul răspuns AI care nu a trecut verificarea (pentru depanare)
 date/ultimul_raspuns_ai.*

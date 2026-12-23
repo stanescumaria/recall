@@ -41,6 +41,16 @@ Aici notez sincer cum am folosit AI-ul în proiect.
   fiecare 10 KB de notițe, cel mult 20 de minute, și se poate schimba din
   `.env` (`AI_TIMEOUT_SECUNDE`). A rămas doar o limită scurtă de 15 secunde
   pentru conectare, ca să aflu repede dacă nu am internet.
+- **Tichetul #5, meniul greu de folosit.** Două lucruri le-am observat abia când
+  am folosit programul, testele nu le-au prins: opțiunea „Repeta greselile de
+  azi” spunea că nu am nimic, deși tocmai greșisem (greșelile reveneau de mâine),
+  iar meniul reapărea imediat peste rezultat. Acum pot repeta greșelile oricând,
+  iar programul așteaptă Enter înainte de meniu.
+- **Schița interfeței, designul uitat (2026-12-23).** La început i-am trimis
+  AI-ului designul meu (alb-crem cu roz pastel, bară laterală cu materii). Când a
+  făcut prima schiță a paginii web, l-a uitat și a venit cu alt design, luat după
+  un quiz trimis mai târziu. Am observat și i-am cerut să revină la al meu. Acum
+  designul e descris în `SPEC.md`, secțiunea 8, ca pagina finală să arate la fel.
 
 ## Ce am învățat
 - **JSON** e doar un format de text pentru date, asemănător cu `struct`-urile din
@@ -66,3 +76,4 @@ Aici notez sincer cum am folosit AI-ul în proiect.
 | 2026-12-21 | #3 cJSON + validator | Citirea și verificarea strictă a JSON-ului | `make test` (168 verificări); commit + push |
 | 2026-12-21 | #11 Import cu Gemini | 4 cereri cu prompturile mele, răspunsuri multiple la quiz, fișa de teorie | `make test` (273); de completat după testul cu cheia reală |
 | 2026-12-23 | #4 Arbore + quiz în terminal | Desenul arborelui, quiz cu întrebări și variante amestecate, scor și „De recitit” | am importat lecția demo (opțiunea 6) și am făcut quiz-ul (opțiunea 12) |
+| 2026-12-23 | #5 Weak Spots | Greșelile din quiz se salvează și revin la intervale (mâine, 2 zile, 4 zile) | am greșit la quiz, am văzut greșelile cu 13 și le-am repetat cu 14; am cerut să le pot repeta și în aceeași zi |

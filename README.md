@@ -9,7 +9,8 @@ Motorul e scris în C; o pagină web simplă va afișa rezultatele.
 
 > Stare: în lucru. Programul are un meniu în terminal pentru materii și lecții,
 > verifică strict fișierele `.json`, desenează arborele lecției (opțiunea 11) și
-> rulează quiz-ul (opțiunea 12).
+> rulează quiz-ul (opțiunea 12). Greșelile intră în Weak Spots (opțiunea 13) și
+> revin la intervale, până le știi (opțiunea 14).
 
 ## Cum compilez și rulez
 

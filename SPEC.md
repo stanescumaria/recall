@@ -95,7 +95,7 @@ Reguli de siguranță:
 3. Arborele lecției: Capitol → Subpunct → Cuvinte-cheie (+ pagina din curs).
 4. Quiz interactiv, cu un singur răspuns corect sau cu mai multe („alege toate variantele corecte”); răspunsurile greșite intră automat în Weak Spots.
 5. Exerciții pe 3 niveluri (Ușor / Mediu / Aprofundare), cu teoria necesară, indiciu și soluție pas cu pas la cerere, plus avertismentul „Exercițiile și soluțiile sunt generate de AI și pot conține greșeli. Verifică-le cu cursul.”
-6. Weak Spots salvat pe disc: o întrebare greșită revine mâine; după 3 răspunsuri corecte la rând e „stăpânită”.
+6. Weak Spots salvat pe disc (`date/weak_spots.json`, doar local): o întrebare greșită revine mâine; dacă o știu, peste 2 zile, apoi peste 4; după 3 răspunsuri corecte la rând e „stăpânită”. Un răspuns corect dat înainte de termen nu se numără. Întrebarea se ține minte după materie + lecție + id.
 7. Fișă de teorie `.html`, gata de printat ca PDF.
 8. Export `date.json` + pagină statică pe GitHub Pages.
 
@@ -157,3 +157,23 @@ Limite verificate de program:
 #9 Export date.json + web · #10 Deploy + documentație.
 
 #11 are numărul 11 pe GitHub, dar îl fac imediat după #3, pentru că are nevoie de validator.
+
+## 8. Cum arată pagina web
+Modelul este designul meu „StructuraMea”, trimis la începutul proiectului.
+Pagina de la #9 îl urmează; o schimbare de design se face doar dacă o cer eu.
+
+- **Culori:** fundal alb-crem `#fbf8f3`, bară laterală `#f6f1eb`, roz pastel
+  `#f6c1d1` pentru butoane și elementul ales, roz pal `#fdf1f5` pentru indicii,
+  `#ffe2e4` pentru greșeli, text aproape negru `#2f2e2a`.
+- **Forme:** cartonașe albe cu colțuri rotunjite și umbră fină; font Inter.
+- **Bara laterală:** logo, lista de materii (cea aleasă e albă), jos cartonașul
+  „Sesiune de studiu” cu cronometru, Start și Pauză.
+- **Arborele cunoștințelor:** noduri ca pastile, care se deschid și se închid,
+  buton „Extinde tot”, iar în dreapta cartonașe cu definiții.
+- **Exerciții progresive:** Ușor / Mediu / Aprofundare, bară de progres, pași
+  bifați, mesaj roz la greșeală cu trimitere la teorie.
+- **Fișă de studiu:** o foaie albă cu titluri roz și cuvinte marcate, în dreapta
+  flashcard-uri (Știu / De repetat / Noi) și butonul „Printează fișa”.
+- **Quiz:** în același stil, cu variante pe care se apasă, „Verifică”, explicație,
+  scor și „De recitit”.
+- Se vede bine pe laptop, iPad și telefon.
